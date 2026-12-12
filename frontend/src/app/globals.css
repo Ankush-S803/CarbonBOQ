@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+/* One restrained palette: paper, ink, one earthy accent (burnt sienna). */
+:root {
+  --paper: #f5f1e8;
+  --paper-2: #ece6d8;
+  --paper-3: #e2dac8;
+  --rule: #cfc5b0;
+  --ink: #1e1c18;
+  --ink-2: #4a453c;
+  --ink-3: #6b6457;
+  --accent: #9c4221;
+  --accent-ink: #7a3018;
+  --accent-wash: #f0dccf;
+  --ok: #3f5f2a;
+  --warn: #8a5a00;
+  --warn-wash: #f6e7c6;
+  --bad: #9b1c1c;
+  --bad-wash: #f5d9d5;
+  --font-serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-paper-3: var(--paper-3);
+  --color-rule: var(--rule);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-wash: var(--accent-wash);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-warn-wash: var(--warn-wash);
+  --color-bad: var(--bad);
+  --color-bad-wash: var(--bad-wash);
+  --font-serif: var(--font-serif);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.num,
+td.num,
+th.num {
+  font-variant-numeric: tabular-nums lining-nums;
+  text-align: right;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+a {
+  color: var(--accent-ink);
+  text-underline-offset: 2px;
+}
+
+/* Workbook-style ledger tables */
+table.ledger {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+table.ledger th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
+  border-bottom: 1.5px solid var(--ink);
+  padding: 6px 8px;
+  white-space: nowrap;
+}
+table.ledger td {
+  border-bottom: 1px solid var(--rule);
+  padding: 5px 8px;
+  vertical-align: top;
+}
+table.ledger tfoot td {
+  border-top: 1.5px solid var(--ink);
+  border-bottom: none;
+  font-weight: 600;
+}
+table.ledger tbody tr:hover {
+  background: var(--paper-2);
+}
