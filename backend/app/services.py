@@ -267,3 +267,49 @@ def project_swaps(session: Session, project: Project) -> list[SwapEvaluation]:
 
 def project_scenario(session: Session, project: Project) -> Scenario:
     return scenario(*swap_inputs(session, project))
+
+
+def project_report(session: Session, project: Project, scheme: str) -> bytes:
+    from app.models import ActivityFactor, CategoryDefault, EmissionFactor
+    from app.report import build_report
+
+    ref = load_reference(session)
+    base, applied, ctx = swap_inputs(session, project)
+    factor_rows = {
+        f.code: {
+            "material": f.material,
+            "kgco2e_per_unit": f.kgco2e_per_unit,
+            "declared_unit": f.declared_unit,
+            "source": f.source,
+            "source_detail": f.source_detail,
+            "year": f.year,
+            "region": f.region,
+            "status": f.status,
+        }
+        for f in session.scalars(select(EmissionFactor))
+    }
+    defaults = [
+        {"category": c.category, "a4_distance_km": c.a4_distance_km, "a4_mode": c.a4_mode,
+         "a5_waste_rate": c.a5_waste_rate, "status": c.status}
+        for c in session.scalars(select(CategoryDefault).order_by(CategoryDefault.category))
+    ]  # fmt: skip
+    activity = [
+        {"description": a.description, "kgco2e_per_unit": a.kgco2e_per_unit, "unit": a.unit,
+         "source": a.source, "source_detail": a.source_detail, "year": a.year,
+         "region": a.region, "status": a.status}
+        for a in session.scalars(select(ActivityFactor).order_by(ActivityFactor.code))
+    ]  # fmt: skip
+    return build_report(
+        project_name=project.name,
+        filename=project.filename,
+        scheme=scheme,
+        result=compute_results(session, project, apply_swaps=True),
+        baseline=compute_results(session, project, apply_swaps=False),
+        scenario=scenario(base, applied, ctx),
+        swaps=evaluate_swaps(base, applied, ctx),
+        materials=ref.materials,
+        factor_rows=factor_rows,
+        defaults=defaults,
+        activity=activity,
+        row_refs={li.id: li.row_ref for li in project.items},
+    )

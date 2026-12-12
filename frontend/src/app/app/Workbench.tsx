@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import { AssumptionsPanel } from "@/components/AssumptionsPanel";
+import { ExportPanel } from "@/components/ExportPanel";
 import { ResultsDashboard } from "@/components/ResultsDashboard";
 import { type ItemPatch, ReviewTable } from "@/components/ReviewTable";
 import { ErrorNote, LoadingNote } from "@/components/StateNote";
@@ -306,6 +307,10 @@ export function Workbench() {
               </section>
             </div>
             <aside className="space-y-4">
+              <ExportPanel
+                projectId={activeProject.id}
+                swapsApplied={scenario?.applied.length ?? 0}
+              />
               <AssumptionsPanel
                 key={JSON.stringify(activeProject.assumptions)}
                 value={activeProject.assumptions}

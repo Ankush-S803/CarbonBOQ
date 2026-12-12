@@ -14,6 +14,7 @@ from app.engine import Assumptions, EngineItem, ProjectResult, calculate_project
 from app.models import ActivityFactor, CategoryDefault, CostRate, EmissionFactor, SwapOption
 from app.parser import ParseError, parse_boq
 from app.reference import load_reference
+from app.report import SCHEMES
 from app.schemas import (
     FactorOut,
     LineItemOut,
@@ -35,6 +36,7 @@ from app.services import (
     list_samples,
     load_swaps,
     project_out,
+    project_report,
     project_scenario,
     project_swaps,
     sample_bytes,
@@ -228,6 +230,25 @@ def remove_swap(project_id: str, swap_code: str, db: DB) -> dict[str, int]:
     except NotFound as exc:
         raise _404(exc) from exc
     return {"removed": clear_swap(db, project, swap_code)}
+
+
+@router.get("/projects/{project_id}/report.pdf")
+def report(project_id: str, db: DB, scheme: str = "IGBC") -> Response:
+    """PDF report section for IGBC, GRIHA or LEED documentation."""
+    scheme = scheme.upper()
+    if scheme not in SCHEMES:
+        raise HTTPException(status_code=422, detail=f"Scheme must be one of {', '.join(SCHEMES)}.")
+    try:
+        project = get_project(db, project_id)
+    except NotFound as exc:
+        raise _404(exc) from exc
+    pdf = project_report(db, project, scheme)
+    safe = "".join(c if c.isalnum() else "_" for c in project.name)[:60] or "project"
+    return Response(
+        pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="carbonboq_{safe}_{scheme}.pdf"'},
+    )
 
 
 @router.delete("/projects/{project_id}", status_code=204)
