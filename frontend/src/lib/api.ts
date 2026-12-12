@@ -22,7 +22,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     res = await fetch(path, init);
   } catch {
-    throw new ApiError("The calculation server is not reachable. Is the backend running?", 0);
+    throw new ApiError(
+      "The calculation server could not be reached. Check your connection and try again.",
+      0,
+    );
   }
   if (!res.ok) {
     let detail = `Request failed (${res.status}).`;

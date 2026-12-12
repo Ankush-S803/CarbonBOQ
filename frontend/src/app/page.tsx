@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ElementStageChart } from "@/components/charts/ElementStageChart";
 import { OpenSampleButton } from "@/components/OpenSampleButton";
 import { CoverageNote, Headline } from "@/components/ResultsDashboard";
-import { ErrorNote } from "@/components/StateNote";
+import { WakeRetry } from "@/components/WakeRetry";
 import { formatPct, tonnes } from "@/lib/format";
 import { serverFetch } from "@/lib/server";
 import type { ProjectResult } from "@/lib/types";
@@ -97,10 +97,7 @@ export default async function Home() {
             </div>
           ) : (
             <div className="mt-4">
-              <ErrorNote
-                title="The live sample could not be calculated"
-                message="The calculation server did not answer. Start the backend (make dev-backend) and reload."
-              />
+              <WakeRetry what="The live sample result" />
             </div>
           )}
         </div>

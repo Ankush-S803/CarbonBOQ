@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { FactorBadge } from "@/components/Badges";
-import { ErrorNote } from "@/components/StateNote";
+import { WakeRetry } from "@/components/WakeRetry";
 import { serverFetch } from "@/lib/server";
 import type { FactorStatus } from "@/lib/types";
 
@@ -248,10 +248,7 @@ Total = Σ(A1–A3 + A4 + A5w) + A5s`}
             </table>
           </div>
         ) : (
-          <ErrorNote
-            title="Factor table unavailable"
-            message="The calculation server did not answer, so the live factor table cannot be shown. The same data is in backend/app/data/*.csv."
-          />
+          <WakeRetry what="The live factor table" />
         )}
       </Section>
 

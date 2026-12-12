@@ -93,24 +93,26 @@ backend (`carbonboq-api`) and the Next.js frontend (`carbonboq-web`), all on the
 in the Singapore region.
 
 1. In the Render dashboard choose **New → Blueprint** and connect this GitHub repository.
-2. Render asks for `CARBONBOQ_API_URL`. Enter the backend's public URL:
-   `https://carbonboq-api.onrender.com`. If Render had to give the service a different
-   URL (the name was taken), enter that instead; a bare host without `https://` also works.
-3. Click **Apply**. The database is created first, then both services build from their
+2. Click **Apply**. The database is created first, then both services build from their
    Dockerfiles. The backend runs its database migrations and seeds the emission factors
    on start.
-4. Check `https://carbonboq-api.onrender.com/api/health` returns `{"status":"ok"}`, then open
+3. Check `https://carbonboq-api.onrender.com/api/health` returns `{"status":"ok"}`, then open
    the frontend's URL (`https://carbonboq-web.onrender.com`).
 
 Notes:
 
-- `CARBONBOQ_API_URL` is built into the frontend's `/api` routing. If you change it, run
-  **Manual Deploy** on `carbonboq-web` so it is rebuilt.
+- The frontend finds the backend through `CARBONBOQ_API_URL`, preset to
+  `https://carbonboq-api.onrender.com`. If Render gave the backend another URL (the name was
+  taken), set the real one on `carbonboq-web` under **Environment**; it is read at run time,
+  so the service restart Render does on save is enough. A bare host without `https://` works.
 - The backend reads the database URL Render provides; `postgres://` and `postgresql://`
   URLs are switched to the psycopg driver automatically.
-- Free web services sleep after a period without traffic, so the first request after a
-  pause can take about a minute. Render's free PostgreSQL has a time limit; check Render's
-  current free-tier terms, and move to a paid database plan to keep data.
+- Free web services sleep after a period without traffic. The first visit after a pause
+  shows "Starting the calculation server…" and the page reloads itself when the backend is
+  up (usually under a minute). To avoid the wait, use a paid instance for `carbonboq-api` or
+  have an uptime monitor request `/api/health` every 10 minutes.
+- Render's free PostgreSQL has a time limit; check Render's current free-tier terms, and
+  move to a paid database plan to keep data.
 - Uploaded BOQs are stored in the database with no login. Anyone with a project's link
   can open it.
 

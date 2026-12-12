@@ -32,8 +32,8 @@ services:
     dockerfilePath: ./frontend/Dockerfile
     healthCheckPath: /
     envVars:
-      # Public URL of carbonboq-api, e.g. https://carbonboq-api.onrender.com
-      # (Render asks for it when the Blueprint is created). It is used at build time,
-      # so redeploy this service after changing it.
+      # Public URL of carbonboq-api. If Render gave the backend a different URL (shown at
+      # the top of its dashboard page), change this value; it is read at run time, so a
+      # restart is enough.
       - key: CARBONBOQ_API_URL
-        sync: false
+        value: https://carbonboq-api.onrender.com
