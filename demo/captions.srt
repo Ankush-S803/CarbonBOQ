@@ -1,0 +1,161 @@
+1
+00:00:03,503 --> 00:00:06,073
+India is building at a huge pace.
+
+2
+00:00:06,173 --> 00:00:10,599
+Much of a building's carbon comes from
+making its cement, steel and bricks.
+
+3
+00:00:10,699 --> 00:00:12,629
+That is called embodied carbon.
+
+4
+00:00:12,729 --> 00:00:19,315
+But the bill of quantities, or BOQ, usually sits
+in Excel, with no quick way to check its carbon.
+
+5
+00:00:20,472 --> 00:00:23,938
+CarbonBOQ turns a BOQ into a carbon result.
+
+6
+00:00:24,038 --> 00:00:27,872
+At the top is a live calculation
+for a sample three-storey building.
+
+7
+00:00:27,972 --> 00:00:34,462
+It comes to 471.3 tonnes of CO₂ equivalent,
+one unit for all greenhouse gases.
+
+8
+00:00:34,562 --> 00:00:39,644
+Next to it, the total is split into three
+stages, and below, by building element.
+
+9
+00:00:40,797 --> 00:00:47,383
+Now let's open the calculator and upload a messy
+BOQ, with odd units, wrapped rows and a typo.
+
+10
+00:00:47,483 --> 00:00:51,013
+Every line is matched to a material, with a confidence score.
+
+11
+00:00:51,113 --> 00:00:53,395
+2 lines are flagged for a check.
+
+12
+00:00:53,495 --> 00:00:57,473
+This lintel concrete has no grade, so the app assumed M20.
+
+13
+00:00:57,573 --> 00:01:00,879
+I know it is M25, so I change it myself.
+
+14
+00:01:05,800 --> 00:01:09,762
+For full results, I load the larger
+three-storey sample and calculate.
+
+15
+00:01:11,662 --> 00:01:18,552
+The total is 471.3 tonnes, split into
+stages from the European standard EN 15978.
+
+16
+00:01:18,652 --> 00:01:21,286
+A1–A3 is making the materials.
+
+17
+00:01:21,386 --> 00:01:23,524
+A4 is transporting them to site.
+
+18
+00:01:23,624 --> 00:01:27,986
+A5 is construction: wasted material and site energy.
+
+19
+00:01:28,086 --> 00:01:31,280
+The chart splits the same total by building element.
+
+20
+00:01:31,380 --> 00:01:37,582
+Hovering shows the exact numbers. Structure
+(frame & slabs) is the largest share.
+
+21
+00:01:40,802 --> 00:01:43,484
+Below the results is the swap panel.
+
+22
+00:01:43,584 --> 00:01:48,762
+Each row is a lower-carbon option that
+does the same job, ranked by carbon saved.
+
+23
+00:01:48,862 --> 00:01:55,880
+I apply M25 concrete with 50% GGBS, a steel-plant
+by-product that replaces half the cement.
+
+24
+00:01:55,980 --> 00:02:01,158
+Then I swap clay bricks for AAC blocks,
+a light, aerated concrete block.
+
+25
+00:02:01,258 --> 00:02:07,140
+Together they save 125.2 tonnes, which is 26.6% of the total.
+
+26
+00:02:07,240 --> 00:02:11,490
+The supply cost goes down by ₹94,960.
+
+27
+00:02:11,590 --> 00:02:16,032
+These costs are indicative estimates,
+so check them against local rates.
+
+28
+00:02:20,811 --> 00:02:25,509
+To share the result, I pick GRIHA
+and download the report as a PDF.
+
+29
+00:02:26,209 --> 00:02:30,827
+The same report section is available for IGBC, GRIHA and LEED.
+
+30
+00:02:30,927 --> 00:02:36,233
+It holds the totals, the swap scenario,
+every line, and the source of every factor.
+
+31
+00:02:36,333 --> 00:02:40,679
+It supports your documentation. It
+does not claim a credit by itself.
+
+32
+00:02:41,832 --> 00:02:47,554
+The methodology page explains every formula and
+lists every emission factor with its source.
+
+33
+00:02:47,654 --> 00:02:51,424
+Values not yet checked against their source are marked verify.
+
+34
+00:02:51,524 --> 00:02:53,678
+And the limits are stated plainly.
+
+35
+00:02:56,835 --> 00:03:00,685
+CarbonBOQ is open source, and the code is on GitHub.
+
+36
+00:03:00,785 --> 00:03:06,299
+It is built with Next.js, FastAPI
+and PostgreSQL. Thanks for watching.

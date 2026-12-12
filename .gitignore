@@ -19,3 +19,8 @@ frontend/playwright-report/
 .env
 .DS_Store
 .check/
+
+# Demo video: big binaries and work files stay out of git
+demo/*.mp4
+demo/out/
+demo/.cache/
