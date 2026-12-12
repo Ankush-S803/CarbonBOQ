@@ -45,7 +45,7 @@ start-check:
 e2e:
 	PY=$(PY) ./scripts/e2e.sh
 
-check: lint typecheck test build start-check
+check: lint typecheck test build start-check e2e
 	@echo "make check: all green"
 
 db-upgrade:

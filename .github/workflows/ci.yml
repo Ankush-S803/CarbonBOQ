@@ -20,6 +20,8 @@ jobs:
     env:
       # Backend tests run against PostgreSQL in CI (SQLite locally by default).
       CARBONBOQ_TEST_DATABASE_URL: postgresql+psycopg://carbonboq:carbonboq@localhost:5432/carbonboq
+      # The Playwright run uses the same PostgreSQL service.
+      CARBONBOQ_E2E_DATABASE_URL: postgresql+psycopg://carbonboq:carbonboq@localhost:5432/carbonboq
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -28,5 +30,7 @@ jobs:
         with: { node-version: "22", cache: npm, cache-dependency-path: frontend/package-lock.json }
       - name: Install
         run: make setup
-      - name: make check (lint, type-check, tests, build, backend start check)
+      - name: Install Playwright Chromium
+        run: cd frontend && npx playwright install --with-deps chromium
+      - name: make check (lint, type-check, tests, build, start check, e2e)
         run: make check

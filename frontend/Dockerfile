@@ -4,7 +4,7 @@ COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ .
 # Rewrites are resolved at build time: point them at the compose backend service.
-ENV CARBONBOQ_API_URL=http://backend:8000
+ENV CARBONBOQ_API_URL=http://backend:8000 NEXT_STANDALONE=1
 RUN npm run build
 
 FROM node:22-slim
