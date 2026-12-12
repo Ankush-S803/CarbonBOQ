@@ -34,6 +34,7 @@ class Assumptions(BaseModel):
     site_diesel_litres: float = Field(0.0, ge=0)
     a4_distance_overrides: dict[str, float] = Field(default_factory=dict)
     a5_waste_overrides: dict[str, float] = Field(default_factory=dict)
+    built_up_area_m2: float | None = Field(None, gt=0)  # for kgCO2e/m2 intensity
 
 
 @dataclass(frozen=True)
@@ -115,6 +116,7 @@ class Coverage(BaseModel):
 
 class ProjectResult(BaseModel):
     total_kgco2e: float
+    intensity_kgco2e_m2: float | None
     stages: StageTotals
     stage_rows: list[GroupTotal]
     by_element: list[GroupTotal]
@@ -276,8 +278,10 @@ def calculate_project(
         ),
         flagged_factor_share=flagged / total if total else 0.0,
     )
+    area = assumptions.built_up_area_m2
     return ProjectResult(
         total_kgco2e=total,
+        intensity_kgco2e_m2=total / area if area else None,
         stages=stages,
         stage_rows=stage_rows,
         by_element=by_element,

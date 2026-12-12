@@ -105,6 +105,14 @@ def test_metered_site_energy_by_hand(ref: Reference) -> None:
     # 10,000 kWh x 0.716 + 2,000 l x 2.66 = 7,160 + 5,320 = 12,480
     assert res.stages.a5s == pytest.approx(12_480)
     assert "metered" in res.site_energy_note
+    assert res.intensity_kgco2e_m2 is None
+
+
+def test_intensity_per_m2(ref: Reference) -> None:
+    a = Assumptions(built_up_area_m2=100)
+    res = calculate_project([_item(1, 1, "m3", "CONC_M25")], ref.materials, ref.defaults,
+                            ref.activity, a)  # fmt: skip
+    assert res.intensity_kgco2e_m2 == pytest.approx(res.total_kgco2e / 100)
 
 
 def test_assumption_overrides(ref: Reference) -> None:

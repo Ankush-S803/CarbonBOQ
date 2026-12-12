@@ -116,3 +116,68 @@ table.ledger tfoot td {
 table.ledger tbody tr:hover {
   background: var(--paper-2);
 }
+
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border: 1px solid var(--ink);
+    background: var(--paper);
+    color: var(--ink);
+    padding: 0.35rem 0.8rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    border-radius: 2px;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .btn:hover {
+    background: var(--paper-2);
+  }
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover {
+    background: var(--accent-ink);
+  }
+  .panel {
+    border: 1px solid var(--rule);
+    background: #fbf9f4;
+    border-radius: 2px;
+  }
+  .eyebrow {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  .field {
+    border: 1px solid var(--rule);
+    background: #fff;
+    padding: 0.2rem 0.35rem;
+    font-size: 0.85rem;
+    border-radius: 2px;
+    color: var(--ink);
+  }
+  .field:focus-visible {
+    border-color: var(--accent);
+  }
+  .badge {
+    display: inline-block;
+    padding: 0 0.4rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    border-radius: 2px;
+    border: 1px solid currentColor;
+    white-space: nowrap;
+  }
+}
