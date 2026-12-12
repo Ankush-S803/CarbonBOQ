@@ -81,9 +81,12 @@ th.num {
   outline-offset: 2px;
 }
 
-a {
-  color: var(--accent-ink);
-  text-underline-offset: 2px;
+/* In the base layer so .btn / .btn-primary (components layer) win on link-buttons. */
+@layer base {
+  a {
+    color: var(--accent-ink);
+    text-underline-offset: 2px;
+  }
 }
 
 /* Workbook-style ledger tables */
