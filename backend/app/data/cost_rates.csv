@@ -1,0 +1,26 @@
+material_code,unit,rate_inr,basis,source,year,region,status
+CEMENT_OPC,bag,380,supply only,"Indicative estimate by CarbonBOQ author, not from a published schedule. Replace with CPWD DSR or local quotes",2025,India (indicative),needs_verification
+CEMENT_PPC,bag,360,supply only,"Indicative estimate by CarbonBOQ author, not from a published schedule. Replace with CPWD DSR or local quotes",2025,India (indicative),needs_verification
+REBAR_BF,kg,62,supply only,"Indicative estimate by CarbonBOQ author, not from a published schedule. Replace with CPWD DSR or local quotes",2025,India (indicative),needs_verification
+REBAR_EAF,kg,60,supply only,"Indicative estimate by CarbonBOQ author, not from a published schedule. Replace with CPWD DSR or local quotes",2025,India (indicative),needs_verification
+STEEL_SECTION,kg,72,supply only,"Indicative estimate by CarbonBOQ author, not from a published schedule. Replace with CPWD DSR or local quotes",2025,India (indicative),needs_verification
+CLAY_BRICK,nos,9,supply only,"Indicative estimate by CarbonBOQ author, not from a published schedule. Replace with CPWD DSR or local quotes",2025,India (indicative),needs_verification
+FLYASH_BRICK,nos,7,supply only,"Indicative estimate by CarbonBOQ author, not from a published schedule. Replace with CPWD DSR or local quotes",2025,India (indicative),needs_verification
+AAC_BLOCK,m3,4300,supply only,"Indicative estimate by CarbonBOQ author, not from a published schedule. Replace with CPWD DSR or local quotes",2025,India (indicative),needs_verification
+CONCRETE_BLOCK,m3,3800,supply only,"Indicative estimate by CarbonBOQ author, not from a published schedule. Replace with CPWD DSR or local quotes",2025,India (indicative),needs_verification
+CONC_M7_5,m3,4100,supply only,"Indicative estimate by CarbonBOQ author, not from a published schedule. Replace with CPWD DSR or local quotes",2025,India (indicative),needs_verification
+CONC_M10,m3,4400,supply only,"Indicative estimate by CarbonBOQ author, not from a published schedule. Replace with CPWD DSR or local quotes",2025,India (indicative),needs_verification
+CONC_M15,m3,4800,supply only,"Indicative estimate by CarbonBOQ author, not from a published schedule. Replace with CPWD DSR or local quotes",2025,India (indicative),needs_verification
+CONC_M20,m3,5300,supply only,"Indicative estimate by CarbonBOQ author, not from a published schedule. Replace with CPWD DSR or local quotes",2025,India (indicative),needs_verification
+CONC_M25,m3,5700,supply only,"Indicative estimate by CarbonBOQ author, not from a published schedule. Replace with CPWD DSR or local quotes",2025,India (indicative),needs_verification
+CONC_M30,m3,6100,supply only,"Indicative estimate by CarbonBOQ author, not from a published schedule. Replace with CPWD DSR or local quotes",2025,India (indicative),needs_verification
+CONC_M35,m3,6500,supply only,"Indicative estimate by CarbonBOQ author, not from a published schedule. Replace with CPWD DSR or local quotes",2025,India (indicative),needs_verification
+CONC_M40,m3,7000,supply only,"Indicative estimate by CarbonBOQ author, not from a published schedule. Replace with CPWD DSR or local quotes",2025,India (indicative),needs_verification
+CONC_M20_FA30,m3,5150,supply only,"Indicative estimate by CarbonBOQ author, not from a published schedule. Replace with CPWD DSR or local quotes",2025,India (indicative),needs_verification
+CONC_M25_FA30,m3,5550,supply only,"Indicative estimate by CarbonBOQ author, not from a published schedule. Replace with CPWD DSR or local quotes",2025,India (indicative),needs_verification
+CONC_M30_FA30,m3,5950,supply only,"Indicative estimate by CarbonBOQ author, not from a published schedule. Replace with CPWD DSR or local quotes",2025,India (indicative),needs_verification
+CONC_M40_FA30,m3,6850,supply only,"Indicative estimate by CarbonBOQ author, not from a published schedule. Replace with CPWD DSR or local quotes",2025,India (indicative),needs_verification
+CONC_M20_GGBS50,m3,5250,supply only,"Indicative estimate by CarbonBOQ author, not from a published schedule. Replace with CPWD DSR or local quotes",2025,India (indicative),needs_verification
+CONC_M25_GGBS50,m3,5650,supply only,"Indicative estimate by CarbonBOQ author, not from a published schedule. Replace with CPWD DSR or local quotes",2025,India (indicative),needs_verification
+CONC_M30_GGBS50,m3,6050,supply only,"Indicative estimate by CarbonBOQ author, not from a published schedule. Replace with CPWD DSR or local quotes",2025,India (indicative),needs_verification
+CONC_M40_GGBS50,m3,6950,supply only,"Indicative estimate by CarbonBOQ author, not from a published schedule. Replace with CPWD DSR or local quotes",2025,India (indicative),needs_verification

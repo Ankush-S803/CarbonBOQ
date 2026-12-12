@@ -9,7 +9,7 @@ BACKEND := $(CURDIR)/backend
 FRONTEND := $(CURDIR)/frontend
 
 .PHONY: setup setup-backend setup-frontend lint typecheck test test-backend test-frontend \
-        build start-check e2e check dev-backend dev-frontend db-upgrade seed
+        build start-check e2e check dev-backend dev-frontend db-upgrade seed data-todo
 
 setup: setup-backend setup-frontend
 
@@ -56,3 +56,9 @@ dev-backend:
 
 dev-frontend:
 	cd $(FRONTEND) && npm run dev
+
+seed:
+	cd $(BACKEND) && $(PY) -m app.seed
+
+data-todo:
+	cd $(BACKEND) && $(PY) -m app.data_todo

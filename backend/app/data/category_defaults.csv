@@ -1,0 +1,17 @@
+category,a4_distance_km,a4_mode,a5_waste_rate,source,status,notes
+concrete,30,ROAD_HGV,0.05,"A4: CarbonBOQ assumption (RMC plant within city). A5: RICS WLCA Professional Statement 2017 default wastage, as recalled",needs_verification,
+mortar,100,ROAD_HGV,0.05,"A4: CarbonBOQ assumption. A5: RICS 2017 default wastage, as recalled",needs_verification,
+cement,250,ROAD_HGV,0.05,"A4: CarbonBOQ assumption (regional cement plant). A5: RICS 2017, as recalled",needs_verification,
+steel,400,ROAD_HGV,0.05,"A4: CarbonBOQ assumption (integrated plant or stockyard). A5: RICS 2017 rebar wastage, as recalled",needs_verification,
+masonry,50,ROAD_HGV,0.10,"A4: CarbonBOQ assumption (local kiln / block plant). A5: CarbonBOQ assumption between RICS brick (20%) and block (10%) rates",needs_verification,
+aggregate,50,ROAD_HGV,0.05,"A4: CarbonBOQ assumption (local quarry). A5: CarbonBOQ assumption",needs_verification,
+tile,800,ROAD_HGV,0.10,"A4: CarbonBOQ assumption (e.g. Morbi cluster to site). A5: RICS 2017 tile wastage, as recalled",needs_verification,
+stone,500,ROAD_HGV,0.10,"A4/A5: CarbonBOQ assumption",needs_verification,
+paint,300,ROAD_HGV,0.05,"A4/A5: CarbonBOQ assumption",needs_verification,
+gypsum,300,ROAD_HGV,0.10,"A4/A5: CarbonBOQ assumption",needs_verification,
+glass,800,ROAD_HGV,0.05,"A4/A5: CarbonBOQ assumption",needs_verification,
+aluminium,800,ROAD_HGV,0.01,"A4/A5: CarbonBOQ assumption",needs_verification,
+plastic,500,ROAD_HGV,0.01,"A4/A5: CarbonBOQ assumption",needs_verification,
+timber,500,ROAD_HGV,0.10,"A4/A5: CarbonBOQ assumption",needs_verification,
+bitumen,300,ROAD_HGV,0.05,"A4/A5: CarbonBOQ assumption",needs_verification,
+excluded,0,ROAD_HGV,0,CarbonBOQ scope rule,n/a,No material delivered

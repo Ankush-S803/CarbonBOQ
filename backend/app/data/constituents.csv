@@ -1,0 +1,5 @@
+code,material,kgco2e_per_kg,source,source_detail,year,region,status,notes
+CEM_I,"Portland cement, CEM I / OPC",0.912,ICE v3.0,"Inventory of Carbon and Energy v3.0 (Hammond & Jones, Circular Ecology), cement CEM I",2019,Global/UK,cited,"Indian OPC 53 plants may differ; an Indian cement EPD should replace this when available"
+GGBS,Ground granulated blast-furnace slag,0.083,ICE v3.0,"ICE v3.0, GGBS (economic allocation as published)",2019,UK,needs_verification,"Value recalled from ICE v3.0; confirm against the ICE workbook"
+PFA,Pulverised fuel ash (fly ash),0.008,ICE v3.0,"ICE v3.0, fly ash / PFA",2019,UK,needs_verification,"Value recalled from ICE v3.0; confirm against the ICE workbook"
+AGG,"Aggregate, general (sand and coarse aggregate)",0.00747,ICE v3.0,"ICE v3.0, aggregates general",2019,UK,needs_verification,"Value recalled from ICE v3.0; confirm. Crushed stone in India may differ"

@@ -1,0 +1,5 @@
+code,description,unit,kgco2e_per_unit,source,source_detail,year,region,status,notes
+ROAD_HGV,"Road freight, diesel HGV, average laden",tkm,0.107,UK DESNZ GHG conversion factors,"Freighting goods: HGV (all diesel), average laden, per tonne.km (value as recalled)",2023,UK,needs_verification,"Indian trucks often run overloaded and older; no official Indian per-tkm factor was available to the author"
+RAIL_FREIGHT,"Rail freight",tkm,0.0278,UK DESNZ GHG conversion factors,"Freighting goods: freight train, per tonne.km (value as recalled)",2023,UK,needs_verification,"Indian Railways electric haulage on the Indian grid will differ"
+GRID_INDIA,"Grid electricity, India",kWh,0.716,CEA CO2 Baseline Database for the Indian Power Sector,"Weighted average emission factor, version 19 (FY 2022-23), 0.716 tCO2/MWh (value as recalled)",2023,India,needs_verification,"CO2 only (CEA reports tCO2/MWh). Use the latest CEA version for submissions"
+DIESEL,"Diesel fuel (mineral), combusted on site",litre,2.66,UK DESNZ GHG conversion factors,"Fuels: diesel (100% mineral diesel), per litre (value as recalled)",2023,UK,needs_verification,"Combustion only; well-to-tank excluded"
