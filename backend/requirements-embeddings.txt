@@ -1,0 +1,4 @@
+-r requirements.txt
+# Optional: semantic matching. Enable with CARBONBOQ_MATCHER=embeddings.
+# The model (all-MiniLM-L6-v2 by default) is downloaded from Hugging Face on first use.
+sentence-transformers>=3.0
