@@ -100,10 +100,17 @@ def test_swap_apply_and_remove(client: TestClient) -> None:
     options = {o["code"]: o for o in client.get(f"{url}/swaps").json()}
     assert {"M25_GGBS", "M25_FA", "BRICK_AAC", "REBAR_EAF"} <= set(options)
     assert options["M25_GGBS"]["applied_item_ids"] == []
+    assert len(options["M25_GGBS"]["item_ids"]) == 6
+    assert options["M25_GGBS"]["saved_kgco2e"] > 0
+    assert options["M25_GGBS"]["cost_delta_inr"] is not None
     base = client.get(f"{url}/results").json()["total_kgco2e"]
     assert client.post(f"{url}/swaps", json={"swap_code": "M25_GGBS"}).json() == {"applied": 6}
     swapped = client.get(f"{url}/results").json()["total_kgco2e"]
     assert swapped < base
+    sc = client.get(f"{url}/scenario").json()
+    assert sc["applied"] == ["M25_GGBS"]
+    assert sc["saved_kgco2e"] == pytest.approx(base - swapped)
+    assert sc["saved_kgco2e"] == pytest.approx(options["M25_GGBS"]["saved_kgco2e"])
     assert client.get(f"{url}/results?baseline=true").json()["total_kgco2e"] == pytest.approx(base)
     assert client.delete(f"{url}/swaps/M25_GGBS").json() == {"removed": 6}
     assert client.get(f"{url}/results").json()["total_kgco2e"] == pytest.approx(base)

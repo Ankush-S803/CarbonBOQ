@@ -7,7 +7,7 @@ the same area ("area").
 
 from dataclasses import dataclass, replace
 
-from app.conversion import to_kg, to_m2, to_m3
+from app.conversion import convert, to_kg, to_m2, to_m3
 from app.engine import EngineItem
 from app.materials import Material
 
@@ -34,3 +34,19 @@ def substitute(item: EngineItem, swap: Swap, materials: dict[str, Material]) -> 
     else:
         raise ValueError(f"unknown swap basis {swap.basis}")
     return replace(item, quantity=qty, unit=unit, material_code=swap.to_code, thickness_m=None)
+
+
+# ---------------------------------------------------------------- evaluation
+
+
+@dataclass(frozen=True)
+class CostRateValue:
+    material_code: str
+    unit: str
+    rate_inr: float
+    status: str
+
+
+def line_cost(item: EngineItem, m: Material, rate: CostRateValue) -> float:
+    """Supply cost of a line in Rs, converting the BOQ quantity into the rate's unit."""
+    return convert(item.quantity, item.unit, rate.unit, m, item.thickness_m) * rate.rate_inr

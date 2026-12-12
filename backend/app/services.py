@@ -12,11 +12,12 @@ from app.conversion import ConversionError
 from app.engine import Assumptions, EngineItem, ProjectResult, calculate_project
 from app.matcher import LOW_CONFIDENCE, Matcher, build_matcher
 from app.materials import Material
-from app.models import LineItem, Project, SwapOption
+from app.models import CostRate, LineItem, Project, SwapOption
 from app.parser import parse_boq
 from app.reference import Reference, load_reference
 from app.schemas import CandidateOut, LineItemOut, ProjectOut
-from app.swaps import Swap, substitute
+from app.swap_engine import Scenario, SwapContext, SwapEvaluation, evaluate_swaps, scenario
+from app.swaps import CostRateValue, Swap, substitute
 from app.units import normalise_unit
 
 
@@ -205,16 +206,6 @@ def compute_results(session: Session, project: Project, apply_swaps: bool = True
     return calculate_project(items, ref.materials, ref.defaults, ref.activity, assumptions)
 
 
-def applicable_swaps(project: Project, swaps: dict[str, Swap]) -> dict[str, list[LineItem]]:
-    """swap code -> the project's lines it can apply to (by the line's own material)."""
-    out: dict[str, list[LineItem]] = {}
-    for s in swaps.values():
-        lines = [li for li in project.items if li.material_code == s.from_code]
-        if lines:
-            out[s.code] = lines
-    return out
-
-
 def set_swap(session: Session, project: Project, swap: Swap, item_ids: list[int] | None) -> int:
     lines = [li for li in project.items if li.material_code == swap.from_code]
     if item_ids is not None:
@@ -249,3 +240,30 @@ def list_samples() -> list[str]:
     if not d.is_dir():
         return []
     return sorted(p.name for p in d.iterdir() if p.suffix in {".csv", ".xlsx", ".pdf"})
+
+
+def load_costs(session: Session) -> dict[str, CostRateValue]:
+    return {
+        c.material_code: CostRateValue(c.material_code, c.unit, c.rate_inr, c.status)
+        for c in session.scalars(select(CostRate))
+    }
+
+
+def swap_inputs(
+    session: Session, project: Project
+) -> tuple[list[EngineItem], dict[int, str], SwapContext]:
+    ref = load_reference(session)
+    swaps = load_swaps(session)
+    base, _ = engine_items(project, ref, swaps, apply_swaps=False)
+    applied = {li.id: li.swap_code for li in project.items if li.swap_code}
+    ctx = SwapContext(ref, swaps, load_costs(session),
+                      Assumptions.model_validate(project.assumptions or {}))  # fmt: skip
+    return base, applied, ctx
+
+
+def project_swaps(session: Session, project: Project) -> list[SwapEvaluation]:
+    return evaluate_swaps(*swap_inputs(session, project))
+
+
+def project_scenario(session: Session, project: Project) -> Scenario:
+    return scenario(*swap_inputs(session, project))

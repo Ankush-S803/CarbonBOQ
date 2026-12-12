@@ -25,7 +25,6 @@ from app.schemas import (
 )
 from app.services import (
     NotFound,
-    applicable_swaps,
     clear_swap,
     compute_results,
     create_project,
@@ -36,10 +35,13 @@ from app.services import (
     list_samples,
     load_swaps,
     project_out,
+    project_scenario,
+    project_swaps,
     sample_bytes,
     set_swap,
     update_item,
 )
+from app.swap_engine import Scenario, SwapEvaluation
 
 router = APIRouter(prefix="/api")
 DB = Annotated[Session, Depends(get_session)]
@@ -187,22 +189,24 @@ def results(project_id: str, db: DB, baseline: bool = False) -> ProjectResult:
     return compute_results(db, project, apply_swaps=not baseline)
 
 
-@router.get("/projects/{project_id}/swaps")
-def swaps(project_id: str, db: DB) -> list[dict[str, Any]]:
+@router.get("/projects/{project_id}/swaps", response_model=list[SwapEvaluation])
+def swaps(project_id: str, db: DB) -> list[SwapEvaluation]:
+    """Every applicable swap, ranked by carbon saved, with the cost change."""
     try:
         project = get_project(db, project_id)
     except NotFound as exc:
         raise _404(exc) from exc
-    options = load_swaps(db)
-    out = []
-    for code, lines in applicable_swaps(project, options).items():
-        s = options[code]
-        out.append({
-            "code": s.code, "title": s.title, "from_code": s.from_code, "to_code": s.to_code,
-            "basis": s.basis, "caveat": s.caveat, "item_ids": [li.id for li in lines],
-            "applied_item_ids": [li.id for li in lines if li.swap_code == s.code],
-        })  # fmt: skip
-    return out
+    return project_swaps(db, project)
+
+
+@router.get("/projects/{project_id}/scenario", response_model=Scenario)
+def project_scenario_route(project_id: str, db: DB) -> Scenario:
+    """The swaps currently applied, together, against the baseline."""
+    try:
+        project = get_project(db, project_id)
+    except NotFound as exc:
+        raise _404(exc) from exc
+    return project_scenario(db, project)
 
 
 @router.post("/projects/{project_id}/swaps")
