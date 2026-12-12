@@ -99,7 +99,7 @@ def test_messy_boq() -> None:
     # Subtotal/total rows are not items; a dash quantity is reported, not guessed.
     assert not any("total" in i.description.lower() for i in res.items)
     assert "11" not in by_ref
-    assert any("row 19" in w and "'-'" in w for w in res.warnings)
+    assert any("row 20" in w and "'-'" in w for w in res.warnings)
     assert any("cft converted" in w for w in res.warnings)
 
 

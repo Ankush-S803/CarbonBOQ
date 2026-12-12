@@ -93,6 +93,7 @@ MESSY = [
     ["5", "Cement OPC 53 grade for masonry & plaster", "410", "Bags", "", ""],
     ["6", "AAC block masonry 200 mm thk", "1,240", "sft", "", ""],
     ["7", "Fly ash bricks 230mm wall", "18500", "Nos.", "", ""],
+    ["7a", "R.C.C. in lintels and chajja", "3.20", "cum", "", ""],
     ["", "Sub Total Part A", "", "", "", "12,45,000"],
     ["", "Part B - Finishing", "", "", "", ""],
     ["8", "Gypsum plaster 8mm on walls", "2,600", "SFT", "", ""],
