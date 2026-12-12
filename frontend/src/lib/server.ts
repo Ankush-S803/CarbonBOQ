@@ -1,7 +1,9 @@
 import "server-only";
 
+import { apiBaseUrl } from "@/lib/apiUrl";
+
 /** Server-side fetch to the API (used by server components; the browser uses /api rewrites). */
-const API_URL = process.env.CARBONBOQ_API_URL ?? "http://127.0.0.1:8000";
+const API_URL = apiBaseUrl(process.env.CARBONBOQ_API_URL);
 
 export async function serverFetch<T>(path: string): Promise<T | null> {
   try {

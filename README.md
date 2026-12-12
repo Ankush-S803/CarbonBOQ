@@ -86,6 +86,34 @@ hit `/api/health`), and the Playwright end-to-end suite. GitHub Actions
 Other targets: `make e2e` (Playwright only), `make data-todo` (regenerate
 `docs/DATA_TODO.md`), `make seed`.
 
+## Deploy on Render
+
+`render.yaml` is a Render Blueprint: a PostgreSQL database (`carbonboq-db`), the FastAPI
+backend (`carbonboq-api`) and the Next.js frontend (`carbonboq-web`), all on the free plan
+in the Singapore region.
+
+1. In the Render dashboard choose **New → Blueprint** and connect this GitHub repository.
+2. Render asks for `CARBONBOQ_API_URL`. Enter the backend's public URL:
+   `https://carbonboq-api.onrender.com`. If Render had to give the service a different
+   URL (the name was taken), enter that instead; a bare host without `https://` also works.
+3. Click **Apply**. The database is created first, then both services build from their
+   Dockerfiles. The backend runs its database migrations and seeds the emission factors
+   on start.
+4. Check `https://carbonboq-api.onrender.com/api/health` returns `{"status":"ok"}`, then open
+   the frontend's URL (`https://carbonboq-web.onrender.com`).
+
+Notes:
+
+- `CARBONBOQ_API_URL` is built into the frontend's `/api` routing. If you change it, run
+  **Manual Deploy** on `carbonboq-web` so it is rebuilt.
+- The backend reads the database URL Render provides; `postgres://` and `postgresql://`
+  URLs are switched to the psycopg driver automatically.
+- Free web services sleep after a period without traffic, so the first request after a
+  pause can take about a minute. Render's free PostgreSQL has a time limit; check Render's
+  current free-tier terms, and move to a paid database plan to keep data.
+- Uploaded BOQs are stored in the database with no login. Anyone with a project's link
+  can open it.
+
 ## Using it
 
 1. **Upload** a BOQ on `/app`, or open one of the three samples in `samples/`.
