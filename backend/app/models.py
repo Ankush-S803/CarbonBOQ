@@ -132,6 +132,7 @@ class LineItem(Base):
     )
     confidence: Mapped[float] = mapped_column(Float, default=0.0)
     match_method: Mapped[str] = mapped_column(String(20), default="none")
+    match_note: Mapped[str] = mapped_column(Text, default="", server_default="")
     candidates: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
     thickness_m: Mapped[float | None] = mapped_column(Float, nullable=True)
     user_edited: Mapped[bool] = mapped_column(Boolean, default=False)

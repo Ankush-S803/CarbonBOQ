@@ -1,0 +1,237 @@
+"""HTTP API. All routes are under /api."""
+
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
+from fastapi.responses import FileResponse
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.config import get_settings
+from app.db import get_session
+from app.elements import ELEMENTS
+from app.engine import Assumptions, EngineItem, ProjectResult, calculate_project
+from app.models import ActivityFactor, CategoryDefault, CostRate, EmissionFactor, SwapOption
+from app.parser import ParseError, parse_boq
+from app.reference import load_reference
+from app.schemas import (
+    FactorOut,
+    LineItemOut,
+    LineItemPatch,
+    MaterialOut,
+    ProjectOut,
+    ReferenceOut,
+    SwapRequest,
+)
+from app.services import (
+    NotFound,
+    applicable_swaps,
+    clear_swap,
+    compute_results,
+    create_project,
+    get_item,
+    get_matcher,
+    get_project,
+    item_out,
+    list_samples,
+    load_swaps,
+    project_out,
+    sample_bytes,
+    set_swap,
+    update_item,
+)
+
+router = APIRouter(prefix="/api")
+DB = Annotated[Session, Depends(get_session)]
+
+
+def _404(exc: NotFound) -> HTTPException:
+    return HTTPException(status_code=404, detail=str(exc))
+
+
+def _row(obj: Any, fields: list[str]) -> dict[str, Any]:
+    return {f: getattr(obj, f) for f in fields}
+
+
+@router.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@router.get("/materials", response_model=list[MaterialOut])
+def materials(db: DB) -> list[EmissionFactor]:
+    return list(db.scalars(select(EmissionFactor).order_by(EmissionFactor.category,
+                                                           EmissionFactor.code)))  # fmt: skip
+
+
+@router.get("/reference", response_model=ReferenceOut)
+def reference(db: DB) -> ReferenceOut:
+    factors = db.scalars(select(EmissionFactor).order_by(EmissionFactor.category,
+                                                         EmissionFactor.code))  # fmt: skip
+    return ReferenceOut(
+        factors=[FactorOut.model_validate(f) for f in factors],
+        activity_factors=[
+            _row(a, ["code", "description", "unit", "kgco2e_per_unit", "source", "source_detail",
+                     "year", "region", "status", "notes"])
+            for a in db.scalars(select(ActivityFactor).order_by(ActivityFactor.code))
+        ],
+        category_defaults=[
+            _row(c, ["category", "a4_distance_km", "a4_mode", "a5_waste_rate", "source",
+                     "status", "notes"])
+            for c in db.scalars(select(CategoryDefault).order_by(CategoryDefault.category))
+        ],
+        cost_rates=[
+            _row(c, ["material_code", "unit", "rate_inr", "basis", "source", "year", "region",
+                     "status"])
+            for c in db.scalars(select(CostRate).order_by(CostRate.material_code))
+        ],
+        swap_options=[
+            _row(s, ["code", "from_code", "to_code", "basis", "title", "caveat"])
+            for s in db.scalars(select(SwapOption).order_by(SwapOption.code))
+        ],
+        elements=ELEMENTS,
+    )  # fmt: skip
+
+
+@router.get("/samples")
+def samples() -> list[str]:
+    return list_samples()
+
+
+@router.get("/samples/{name}")
+def sample_file(name: str) -> FileResponse:
+    if name not in list_samples():
+        raise HTTPException(status_code=404, detail="Sample not found.")
+    return FileResponse(get_settings().samples_dir / name, filename=name)
+
+
+@router.post("/samples/{name}/project", response_model=ProjectOut, status_code=201)
+def project_from_sample(name: str, db: DB) -> ProjectOut:
+    if name not in list_samples():
+        raise HTTPException(status_code=404, detail="Sample not found.")
+    project = create_project(db, name, sample_bytes(name))
+    return project_out(project, load_reference(db))
+
+
+@router.get("/sample-result", response_model=ProjectResult)
+def sample_result(db: DB, name: str = "three_storey_building.xlsx") -> ProjectResult:
+    """Calculate a sample BOQ live (not stored) for the landing page."""
+    if name not in list_samples():
+        raise HTTPException(status_code=404, detail="Sample not found.")
+    ref = load_reference(db)
+    matcher = get_matcher(ref.materials)
+    items = []
+    for n, p in enumerate(parse_boq(name, sample_bytes(name)).items):
+        m = matcher.match(p.description, p.unit, p.thickness_m)
+        items.append(EngineItem(n, p.description, p.element, p.quantity, p.unit, m.code,
+                                p.thickness_m, m.confidence))  # fmt: skip
+    return calculate_project(items, ref.materials, ref.defaults, ref.activity)
+
+
+@router.post("/projects", response_model=ProjectOut, status_code=201)
+async def upload(
+    db: DB, file: Annotated[UploadFile, File()], name: Annotated[str, Form()] = ""
+) -> ProjectOut:
+    limit = get_settings().max_upload_mb * 1024 * 1024
+    data = await file.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(status_code=413, detail=f"File is larger than "
+                            f"{get_settings().max_upload_mb} MB.")  # fmt: skip
+    try:
+        project = create_project(db, file.filename or "upload", data, name)
+    except ParseError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return project_out(project, load_reference(db))
+
+
+@router.get("/projects/{project_id}", response_model=ProjectOut)
+def read_project(project_id: str, db: DB) -> ProjectOut:
+    try:
+        return project_out(get_project(db, project_id), load_reference(db))
+    except NotFound as exc:
+        raise _404(exc) from exc
+
+
+@router.patch("/projects/{project_id}/items/{item_id}", response_model=LineItemOut)
+def patch_item(project_id: str, item_id: int, patch: LineItemPatch, db: DB) -> LineItemOut:
+    ref = load_reference(db)
+    try:
+        item = get_item(db, project_id, item_id)
+        item = update_item(db, item, **patch.model_dump(), materials=ref.materials,
+                           elements=ELEMENTS)  # fmt: skip
+    except NotFound as exc:
+        raise _404(exc) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return item_out(item, ref.materials)
+
+
+@router.put("/projects/{project_id}/assumptions", response_model=Assumptions)
+def put_assumptions(project_id: str, body: Assumptions, db: DB) -> Assumptions:
+    try:
+        project = get_project(db, project_id)
+    except NotFound as exc:
+        raise _404(exc) from exc
+    project.assumptions = body.model_dump()
+    db.commit()
+    return body
+
+
+@router.get("/projects/{project_id}/results", response_model=ProjectResult)
+def results(project_id: str, db: DB, baseline: bool = False) -> ProjectResult:
+    """Results with applied swaps; ?baseline=true ignores swaps."""
+    try:
+        project = get_project(db, project_id)
+    except NotFound as exc:
+        raise _404(exc) from exc
+    return compute_results(db, project, apply_swaps=not baseline)
+
+
+@router.get("/projects/{project_id}/swaps")
+def swaps(project_id: str, db: DB) -> list[dict[str, Any]]:
+    try:
+        project = get_project(db, project_id)
+    except NotFound as exc:
+        raise _404(exc) from exc
+    options = load_swaps(db)
+    out = []
+    for code, lines in applicable_swaps(project, options).items():
+        s = options[code]
+        out.append({
+            "code": s.code, "title": s.title, "from_code": s.from_code, "to_code": s.to_code,
+            "basis": s.basis, "caveat": s.caveat, "item_ids": [li.id for li in lines],
+            "applied_item_ids": [li.id for li in lines if li.swap_code == s.code],
+        })  # fmt: skip
+    return out
+
+
+@router.post("/projects/{project_id}/swaps")
+def apply_swap(project_id: str, body: SwapRequest, db: DB) -> dict[str, int]:
+    try:
+        project = get_project(db, project_id)
+    except NotFound as exc:
+        raise _404(exc) from exc
+    options = load_swaps(db)
+    if body.swap_code not in options:
+        raise HTTPException(status_code=404, detail="Unknown swap.")
+    return {"applied": set_swap(db, project, options[body.swap_code], body.item_ids)}
+
+
+@router.delete("/projects/{project_id}/swaps/{swap_code}")
+def remove_swap(project_id: str, swap_code: str, db: DB) -> dict[str, int]:
+    try:
+        project = get_project(db, project_id)
+    except NotFound as exc:
+        raise _404(exc) from exc
+    return {"removed": clear_swap(db, project, swap_code)}
+
+
+@router.delete("/projects/{project_id}", status_code=204)
+def delete_project(project_id: str, db: DB) -> Response:
+    try:
+        project = get_project(db, project_id)
+    except NotFound as exc:
+        raise _404(exc) from exc
+    db.delete(project)
+    db.commit()
+    return Response(status_code=204)
