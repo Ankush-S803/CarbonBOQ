@@ -227,3 +227,34 @@ def explain_results(client: GeminiClient, facts: SummaryFacts) -> str:
         raise AIError("Gemini's summary used a number that is not in the results "
                       f"({stray[0]:g}), so it was not shown.")  # fmt: skip
     return text
+
+
+def summary_facts(name: str, result: Any, breakdown: Any, top: int = 3) -> SummaryFacts:
+    """Facts for the summary from a ProjectResult and a ScenarioBreakdown, rounded as shown."""
+
+    def t(kg: float) -> float:
+        return round(kg / 1000, 1)
+
+    def pct(frac: float) -> float:
+        return round(frac * 100, 1)
+
+    total = result.total_kgco2e
+    facts = SummaryFacts(
+        project=name,
+        total_t=t(total),
+        stages_t={g.key: t(g.total) for g in result.stage_rows},
+        top_elements=[(g.label, t(g.total), pct(g.share)) for g in result.by_element[:top]],
+        top_materials=[(g.label, t(g.total), pct(g.share)) for g in result.by_material[:top]],
+        unverified_share_pct=pct(result.coverage.flagged_factor_share),
+        intensity_kg_m2=(
+            round(result.intensity_kgco2e_m2, 1) if result.intensity_kgco2e_m2 is not None else None
+        ),
+    )
+    sc = breakdown.scenario
+    if sc.applied:
+        facts.swaps = [(s.title, t(s.saved_kgco2e), s.cost_delta_inr) for s in breakdown.steps]
+        facts.scenario_t = t(sc.scenario_kgco2e)
+        facts.saved_t = t(sc.saved_kgco2e)
+        facts.saved_pct = pct(sc.saved_share)
+        facts.cost_delta_inr = sc.cost_delta_inr
+    return facts

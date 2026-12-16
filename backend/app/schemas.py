@@ -150,3 +150,23 @@ class SavedScenarioOut(BaseModel):
     # Lines whose material changed since saving, so their swap no longer fits.
     stale_lines: int
     scenario: Scenario
+
+
+class AIStatus(BaseModel):
+    enabled: bool
+    provider: str = "gemini"
+    model: str
+
+
+class MatchSuggestionOut(BaseModel):
+    item_id: int
+    row_ref: str
+    material_code: str | None
+    material: str | None
+    reason: str
+
+
+class AISummary(BaseModel):
+    text: str
+    model: str
+    facts_checked: int

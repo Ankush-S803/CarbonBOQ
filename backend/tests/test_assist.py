@@ -19,6 +19,8 @@ from app.materials import Material
 
 
 class FakeGemini:
+    model = "fake"
+
     def __init__(self, reply: Any) -> None:
         self.reply = reply
         self.prompts: list[str] = []
@@ -109,3 +111,76 @@ def test_numbers_in_reads_indian_grouping_and_ignores_stage_names() -> None:
 def test_gemini_errors_pass_through() -> None:
     with pytest.raises(AIError):
         explain_results(FakeGemini(AIError("timeout")), FACTS)
+
+
+# ------------------------------------------------------------------ endpoints
+
+from collections.abc import Iterator  # noqa: E402
+
+from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import Engine  # noqa: E402
+
+from app.ai import get_client  # noqa: E402
+from app.main import app  # noqa: E402
+from tests.samples import sample_bytes  # noqa: E402
+
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+@pytest.fixture
+def api(engine: Engine) -> Iterator[TestClient]:
+    with TestClient(app) as c:
+        yield c
+    app.dependency_overrides.pop(get_client, None)
+
+
+def _messy(c: TestClient) -> str:
+    upload = ("messy_boq.xlsx", sample_bytes("messy_boq.xlsx"), XLSX)
+    r = c.post("/api/projects", files={"file": upload})
+    assert r.status_code == 201
+    return f"/api/projects/{r.json()['id']}"
+
+
+def test_ai_is_off_without_a_key(api: TestClient) -> None:
+    app.dependency_overrides[get_client] = lambda: None
+    url = _messy(api)
+    status = api.get("/api/ai/status").json()
+    assert status["enabled"] is False
+    r = api.post(f"{url}/ai/suggest")
+    assert r.status_code == 503 and r.json()["detail"] == "AI assist is off on this server."
+    assert api.post(f"{url}/ai/summary").status_code == 503
+
+
+def test_suggest_endpoint_returns_checked_suggestions(api: TestClient) -> None:
+    url = _messy(api)
+    items = api.get(url).json()["items"]
+    flagged = [i for i in items if i["low_confidence"]]
+    assert flagged
+    first = flagged[0]["id"]
+    reply = {
+        "suggestions": [
+            {"id": first, "material_code": "CONC_M25", "reason": "Grade stated as M25."},
+            {"id": first + 999, "material_code": "CONC_M25", "reason": "x"},
+        ]
+    }
+    app.dependency_overrides[get_client] = lambda: FakeGemini(reply)
+    out = api.post(f"{url}/ai/suggest").json()
+    assert out == [{"item_id": flagged[0]["id"], "row_ref": flagged[0]["row_ref"],
+                    "material_code": "CONC_M25", "material": "Ready-mix concrete M25, OPC",
+                    "reason": "Grade stated as M25."}]  # fmt: skip
+    # Nothing was changed on the project.
+    assert api.get(url).json()["items"] == items
+
+
+def test_summary_endpoint_checks_numbers_and_reports_failures(api: TestClient) -> None:
+    url = _messy(api)
+    total_t = round(api.get(f"{url}/results").json()["total_kgco2e"] / 1000, 1)
+    good = {"summary": f"The estimate comes to {total_t} tCO2e across A1-A5."}
+    app.dependency_overrides[get_client] = lambda: FakeGemini(good)
+    r = api.post(f"{url}/ai/summary")
+    assert r.status_code == 200
+    assert r.json()["text"] == good["summary"] and r.json()["model"] == "fake"
+    app.dependency_overrides[get_client] = lambda: FakeGemini({"summary": "It is 99999.9 t."})
+    bad = api.post(f"{url}/ai/summary")
+    assert bad.status_code == 502 and "not in the results" in bad.json()["detail"]
+    assert api.post("/api/projects/nope/ai/summary").status_code == 404
