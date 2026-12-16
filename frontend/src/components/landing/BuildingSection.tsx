@@ -395,14 +395,6 @@ export function BuildingSection() {
               className="fill-paper-2"
             />
           </g>
-          <text
-            x="520"
-            y="374"
-            textAnchor="middle"
-            className="fill-ink-3 text-[13px]"
-          >
-            Wall build-up
-          </text>
           <Tint circles={[[520, 300, 56]]} />
         </g>
 
@@ -449,6 +441,17 @@ export function BuildingSection() {
           ].map(([cx, cy], i) => (
             <circle key={i} cx={cx} cy={cy} r="4" className="fill-a4" />
           ))}
+          <Tint circles={[[520, 130, 56]]} />
+        </g>
+        <g aria-hidden="true">
+          <text
+            x="520"
+            y="374"
+            textAnchor="middle"
+            className="fill-ink-3 text-[13px]"
+          >
+            Wall build-up
+          </text>
           <text
             x="520"
             y="204"
@@ -457,7 +460,6 @@ export function BuildingSection() {
           >
             Column section
           </text>
-          <Tint circles={[[520, 130, 56]]} />
         </g>
       </svg>
 

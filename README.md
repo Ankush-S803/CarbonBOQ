@@ -14,7 +14,7 @@ factor and cost rate shows its source, and any value that is not confirmed again
 published document is flagged `needs_verification` in the UI, in the PDF and in
 [`docs/DATA_TODO.md`](docs/DATA_TODO.md).
 
-![Landing page with a live result for the three-storey sample](docs/screenshots/landing.png)
+![Landing page: the building section with GGBS concrete and AAC walls switched on](docs/screenshots/landing.png)
 
 | Review parsed lines and fix matches | Results by element and stage |
 |---|---|
@@ -109,6 +109,10 @@ Notes:
   `https://carbonboq-api.onrender.com`. If Render gave the backend another URL (the name was
   taken), set the real one on `carbonboq-web` under **Environment**; it is read at run time,
   so the service restart Render does on save is enough. A bare host without `https://` works.
+- **AI assist (optional)**: set `GEMINI_API_KEY` on `carbonboq-api` (not on the frontend)
+  under **Environment**. Keys come from Google AI Studio. `GEMINI_MODEL` changes the model
+  (default `gemini-2.5-flash`). Without a key, the AI panels say they are off and
+  everything else works the same.
 - The backend reads the database URL Render provides; `postgres://` and `postgresql://`
   URLs are switched to the psycopg driver automatically.
 - Free web services sleep after about 15 minutes without traffic. The first visit after a
@@ -173,6 +177,24 @@ Notes:
 6. **Export**: a PDF report section for IGBC, GRIHA or LEED; the line results with the
    scenario summary as CSV or Excel; or a read-only share link (`/p/{project id}`) with a
    preview image for chat apps.
+
+### AI assist
+
+Two optional helpers built on Google Gemini, called only from the backend:
+
+- **Check my matches** (review step): Gemini is sent the lines that need a check (weak or
+  missing match, not set by you) with the material catalogue, and suggests a catalogue
+  material for each, with a reason. Codes outside the catalogue are dropped. Nothing
+  changes until you accept a suggestion; accepting is an ordinary edit of that line.
+- **Explain my results** (results step): a short plain-English note for a client or a
+  rating submission, written from the totals, top elements and materials, the unverified
+  share and any applied swaps. Every number in the note is checked against those facts;
+  a note with any other number is rejected and not shown. It is labelled "Written by
+  Gemini from these results. Check before use."
+
+Endpoints: `GET /api/ai/status`, `POST /api/projects/{id}/ai/suggest`,
+`POST /api/projects/{id}/ai/summary` (503 when no key is set, 502 with a plain message
+when Gemini fails or answers in the wrong form). The calculation never depends on AI.
 
 `/methodology` documents every formula and has a searchable, sortable table of every
 factor in use, with its source, its status, how it was derived (the mix arithmetic for
