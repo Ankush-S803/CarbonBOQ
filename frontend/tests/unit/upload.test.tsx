@@ -2,12 +2,19 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { UploadPanel } from "@/components/UploadPanel";
-import { forgetProject, recentProjects, rememberProject, updateRecent } from "@/lib/recent";
+import {
+  forgetProject,
+  recentProjects,
+  rememberProject,
+  updateRecent,
+} from "@/lib/recent";
 import { titleFromFilename, validateFile } from "@/lib/title";
 
 describe("titleFromFilename", () => {
   it("matches the backend's titles", () => {
-    expect(titleFromFilename("three_storey_building.xlsx")).toBe("Three-storey building");
+    expect(titleFromFilename("three_storey_building.xlsx")).toBe(
+      "Three-storey building",
+    );
     expect(titleFromFilename("messy_boq.xlsx")).toBe("Messy boq");
     expect(titleFromFilename("2 bed flat.csv")).toBe("2-bed flat");
     expect(titleFromFilename("___.csv")).toBe("Untitled BOQ");
@@ -18,9 +25,13 @@ describe("validateFile", () => {
   it("accepts BOQ formats and rejects others, empty and oversized files", () => {
     expect(validateFile({ name: "a.XLSX", size: 10 })).toBeNull();
     expect(validateFile({ name: "a.pdf", size: 10 })).toBeNull();
-    expect(validateFile({ name: "notes.txt", size: 10 })).toMatch(/not a BOQ file/);
+    expect(validateFile({ name: "notes.txt", size: 10 })).toMatch(
+      /not a BOQ file/,
+    );
     expect(validateFile({ name: "a.csv", size: 0 })).toMatch(/empty/);
-    expect(validateFile({ name: "a.csv", size: 11 * 1024 * 1024 })).toMatch(/limit is 10 MB/);
+    expect(validateFile({ name: "a.csv", size: 11 * 1024 * 1024 })).toMatch(
+      /limit is 10 MB/,
+    );
   });
 });
 
@@ -30,14 +41,20 @@ describe("recent projects", () => {
   });
 
   it("keeps the newest first, updates in place and forgets", () => {
-    const base = { filename: "a.csv", created_at: "2026-01-01T00:00:00Z", lines: 3 };
+    const base = {
+      filename: "a.csv",
+      created_at: "2026-01-01T00:00:00Z",
+      lines: 3,
+    };
     rememberProject({ ...base, id: "a", name: "A" });
     rememberProject({ ...base, id: "b", name: "B" });
     rememberProject({ ...base, id: "a", name: "A" });
     expect(recentProjects().map((p) => p.id)).toEqual(["a", "b"]);
     updateRecent("b", { total_kgco2e: 1200 });
     expect(recentProjects()[1].total_kgco2e).toBe(1200);
-    expect(JSON.parse(localStorage.getItem("carbonboq-recent")!)).toHaveLength(2);
+    expect(JSON.parse(localStorage.getItem("carbonboq-recent")!)).toHaveLength(
+      2,
+    );
     forgetProject("a");
     expect(recentProjects().map((p) => p.id)).toEqual(["b"]);
   });
@@ -63,13 +80,17 @@ describe("UploadPanel", () => {
       target: { files: [new File(["x"], "notes.txt")] },
     });
     expect(onFile).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert")).toHaveTextContent("notes.txt is not a BOQ file");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "notes.txt is not a BOQ file",
+    );
   });
 
   it("opens a sample by its file name", () => {
     const onSample = vi.fn();
     render(<UploadPanel busy={false} onFile={vi.fn()} onSample={onSample} />);
-    fireEvent.click(screen.getByRole("button", { name: "Open sample: Messy estimate" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open sample: Messy estimate" }),
+    );
     expect(onSample).toHaveBeenCalledWith("messy_boq.xlsx");
   });
 });

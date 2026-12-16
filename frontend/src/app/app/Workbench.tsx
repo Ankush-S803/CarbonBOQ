@@ -21,6 +21,7 @@ import { RecentProjects } from "@/components/workbench/RecentProjects";
 import { STEPS, type Step, StepNav } from "@/components/workbench/StepNav";
 import { ApiError, api } from "@/lib/api";
 import { useMotion } from "@/lib/motion";
+import { FILTERS, type ReviewFilter } from "@/lib/review";
 import { forgetProject, rememberProject, updateRecent } from "@/lib/recent";
 import type {
   Assumptions,
@@ -82,6 +83,8 @@ export function Workbench() {
   const router = useRouter();
   const params = useSearchParams();
   const projectId = params.get("project");
+  const filterParam = (FILTERS.find((f) => f.key === params.get("filter"))
+    ?.key ?? "all") as ReviewFilter;
   const step: Step =
     (params.get("step") as Step) ?? (projectId ? "review" : "upload");
 
@@ -97,7 +100,9 @@ export function Workbench() {
   );
   const [savingId, setSavingId] = useState<number | null>(null);
   const [swapBusy, setSwapBusy] = useState<string | null>(null);
+  // Which project revision the loaded results belong to ("<id>:<rev>"); every edit bumps rev.
   const [resultsFor, setResultsFor] = useState<string | null>(null);
+  const [rev, setRev] = useState(0);
   const [processing, setProcessing] = useState<{
     source: ProcessingSource;
     stages: StageView[];
@@ -156,31 +161,37 @@ export function Workbench() {
     };
   }, [projectId, project?.id]);
 
-  const applyResults = useCallback((pid: string, data: ResultsBundle) => {
+  const applyResults = useCallback((key: string, data: ResultsBundle) => {
     const [r, b, s, sc] = data;
     setResult(r);
     setBaseline(b);
     setSwaps(s);
     setScenario(sc);
-    setResultsFor(pid);
-    updateRecent(pid, { total_kgco2e: r.total_kgco2e });
+    setResultsFor(key);
+    updateRecent(key.split(":")[0], { total_kgco2e: r.total_kgco2e });
   }, []);
 
+  const resultsKey = projectId ? `${projectId}:${rev}` : null;
   const refreshResults = useCallback(
-    async (pid: string) => applyResults(pid, await fetchResults(pid)),
-    [applyResults],
+    async (pid: string) =>
+      applyResults(`${pid}:${rev}`, await fetchResults(pid)),
+    [applyResults, rev],
   );
 
   const activeProject = project && project.id === projectId ? project : null;
-  const needResults =
-    step === "results" && !!activeProject && resultsFor !== activeProject.id;
+  const stale = !!activeProject && resultsFor !== resultsKey;
+  const needResults = step === "results" && stale;
+  // The review step keeps a provisional total in step with every edit.
+  const wantResults = (step === "results" || step === "review") && stale;
+  const provisional =
+    result && resultsFor?.startsWith(`${projectId}:`) ? result : null;
 
   useEffect(() => {
-    if (!needResults || !projectId) return;
+    if (!wantResults || !projectId || !resultsKey) return;
     let cancelled = false;
     fetchResults(projectId)
       .then((data) => {
-        if (!cancelled) applyResults(projectId, data);
+        if (!cancelled) applyResults(resultsKey, data);
       })
       .catch((e) => {
         if (!cancelled)
@@ -189,7 +200,7 @@ export function Workbench() {
     return () => {
       cancelled = true;
     };
-  }, [needResults, projectId, applyResults]);
+  }, [wantResults, projectId, resultsKey, applyResults]);
 
   const loadingLabel =
     busy ??
@@ -285,21 +296,36 @@ export function Workbench() {
     forgetProject(id);
   }
 
+  async function savePatch(pid: string, itemId: number, patch: ItemPatch) {
+    const updated = await api.patchItem(pid, itemId, patch);
+    setProject((p) =>
+      p && p.id === pid
+        ? { ...p, items: p.items.map((i) => (i.id === itemId ? updated : i)) }
+        : p,
+    );
+    setRev((r) => r + 1);
+  }
+
   async function patchItem(itemId: number, patch: ItemPatch) {
     if (!project) return;
     setSavingId(itemId);
     try {
-      const updated = await api.patchItem(project.id, itemId, patch);
-      setProject({
-        ...project,
-        items: project.items.map((i) => (i.id === itemId ? updated : i)),
-      });
-      setResultsFor(null);
+      await savePatch(project.id, itemId, patch);
       setError(null);
     } catch (e) {
       setError({ title: "Change not saved", message: message(e) });
     } finally {
       setSavingId(null);
+    }
+  }
+
+  async function bulkPatch(ids: number[], patch: ItemPatch) {
+    if (!project) return;
+    try {
+      for (const id of ids) await savePatch(project.id, id, patch);
+      setError(null);
+    } catch (e) {
+      setError({ title: "Not every line was changed", message: message(e) });
     }
   }
 
@@ -443,21 +469,18 @@ export function Workbench() {
             {step === "review" && activeProject && (
               <>
                 <ReviewTable
+                  key={activeProject.id}
                   items={activeProject.items}
                   materials={materials}
                   warnings={activeProject.parse_warnings}
                   onPatch={patchItem}
+                  onBulk={bulkPatch}
                   savingId={savingId}
+                  provisional={provisional}
+                  pending={wantResults}
+                  onCalculate={() => go("results")}
+                  initialFilter={filterParam}
                 />
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => go("results")}
-                  >
-                    Calculate embodied carbon
-                  </button>
-                </div>
               </>
             )}
 
