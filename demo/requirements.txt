@@ -1,5 +1,0 @@
-# Demo recording tools (not needed to run CarbonBOQ itself).
-playwright>=1.50
-edge-tts>=7.0
-piper-tts>=1.2
-# optional last-resort voice: pyttsx3 (needs espeak-ng)
