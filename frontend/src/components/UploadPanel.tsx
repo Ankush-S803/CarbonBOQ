@@ -51,7 +51,7 @@ export function UploadPanel({
             if (f) onFile(f);
           }}
           className={`flex min-h-52 cursor-pointer flex-col items-center justify-center border-2 border-dashed px-6 py-10 text-center ${
-            dragging ? "border-accent bg-accent-wash" : "border-rule bg-[#fbf9f4] hover:border-ink-3"
+            dragging ? "border-accent bg-accent-wash" : "border-rule bg-sheet hover:border-ink-3"
           }`}
         >
           <span className="font-serif text-xl">Drop a BOQ here, or choose a file</span>

@@ -42,7 +42,7 @@ export function MaterialChart({ groups, limit = 8 }: { groups: GroupTotal[]; lim
             tick={{ ...AXIS, fontSize: 11 }}
             stroke={AXIS_STROKE}
           />
-          <Tooltip content={<CarbonTooltip />} cursor={{ fill: "#ece6d8" }} />
+          <Tooltip content={<CarbonTooltip />} cursor={{ fill: "var(--paper-2)" }} />
           <Bar
             dataKey="total"
             name="A1–A5"
