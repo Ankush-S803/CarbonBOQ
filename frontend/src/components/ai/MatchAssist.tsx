@@ -102,6 +102,11 @@ export function MatchAssist({
       </div>
 
       <div aria-live="polite">
+        {busy && (
+          <p className="mt-3 text-sm text-ink-3">
+            Waiting for Gemini. This can take a minute or two when it is busy.
+          </p>
+        )}
         {error && (
           <p
             role="alert"

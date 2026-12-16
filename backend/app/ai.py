@@ -34,8 +34,8 @@ class GeminiClient(Protocol):
 # Answers that mean "try this model again later": busy, slow, or not offered to this key.
 RETRY_ELSEWHERE = {404, 429, 500, 502, 503, 504}
 DEFAULT_MODEL = "gemini-2.5-flash"
-BUDGET = 80.0  # seconds for all Gemini calls of one API request
-MAIN_TIMEOUT = 55.0
+BUDGET = 140.0  # seconds for all Gemini calls of one API request
+MAIN_TIMEOUT = 90.0
 MIN_ATTEMPT = 5.0
 log = logging.getLogger("carbonboq.ai")
 
@@ -58,8 +58,8 @@ class HttpGemini:
     try on the newest flash-lite model.
 
     One client serves one API request, and all its calls share a time budget (BUDGET s)
-    that ends before the frontend proxy's 90 s deadline: the main model may take up to
-    MAIN_TIMEOUT s, the fallback and any rewrite get what is left.
+    that ends before the frontend proxy's 150 s deadline for AI routes: the main model
+    may take up to MAIN_TIMEOUT s, the fallback and any rewrite get what is left.
     """
 
     def __init__(
@@ -111,22 +111,23 @@ class HttpGemini:
         return self._models()[0]
 
     @staticmethod
-    def _thinking(model: str) -> dict[str, Any] | None:
-        """Least thinking each family allows: these are short, structured tasks."""
+    def _thinking(model: str) -> list[dict[str, Any] | None]:
+        """Thinking settings to try in turn, least thinking first: these are short,
+        structured tasks. A model that rejects one (HTTP 400) gets the next."""
         m = re.match(r"gemini-(\d+)", model)
         if m and int(m.group(1)) >= 3:
-            return {"thinkingLevel": "minimal" if "flash" in model else "low"}
+            levels = ["minimal", "low"] if "flash" in model else ["low"]
+            return [{"thinkingLevel": level} for level in levels] + [None]
         if "flash" in model:
-            return {"thinkingBudget": 0}
-        return None  # 2.x pro models cannot switch thinking off
+            return [{"thinkingBudget": 0}, None]
+        return [None]  # 2.x pro models cannot switch thinking off
 
     def _post(
-        self, model: str, body: dict[str, Any], thinking: bool, timeout: float
+        self, model: str, body: dict[str, Any], thinking: dict[str, Any] | None, timeout: float
     ) -> httpx.Response:
         config = dict(body["generationConfig"])
-        setting = self._thinking(model) if thinking else None
-        if setting:
-            config["thinkingConfig"] = setting
+        if thinking:
+            config["thinkingConfig"] = thinking
         payload = {**body, "generationConfig": config}
         return self._http.post(
             f"{API}/models/{model}:generateContent", json=payload, timeout=timeout
@@ -134,18 +135,19 @@ class HttpGemini:
 
     def _attempt(self, model: str, body: dict[str, Any], cap: float) -> httpx.Response | None:
         """The response, or None when this model is busy, too slow or not offered."""
-        timeout = min(cap, self._deadline - self._clock())
-        if timeout < MIN_ATTEMPT:
-            log.warning("Gemini %s not tried: the request's time budget is spent", model)
-            return None
+        settings = self._thinking(model)
         try:
-            r = self._post(model, body, thinking=True, timeout=timeout)
-            if r.status_code == 400 and self._thinking(model):
-                self._log(model, r)
-                left = self._deadline - self._clock()
-                if left < MIN_ATTEMPT:
+            for i, thinking in enumerate(settings):
+                timeout = min(cap, self._deadline - self._clock())
+                if timeout < MIN_ATTEMPT:
+                    log.warning("Gemini %s not tried: the request's time budget is spent", model)
                     return None
-                r = self._post(model, body, thinking=False, timeout=min(cap, left))
+                started = self._clock()
+                r = self._post(model, body, thinking, timeout)
+                if r.status_code == 400 and i < len(settings) - 1:
+                    self._log(model, r)
+                    continue
+                break
         except httpx.TimeoutException:
             log.warning("Gemini %s timed out", model)
             return None
@@ -153,6 +155,8 @@ class HttpGemini:
             raise AIError(f"Gemini did not answer ({type(exc).__name__}).") from exc
         if r.status_code != 200:
             self._log(model, r)
+        else:
+            log.warning("Gemini %s answered in %.0f s", model, self._clock() - started)
         return None if r.status_code in RETRY_ELSEWHERE else r
 
     @staticmethod

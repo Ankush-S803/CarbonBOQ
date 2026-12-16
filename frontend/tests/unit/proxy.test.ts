@@ -47,3 +47,25 @@ describe("api proxy", () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("api proxy deadlines", () => {
+  it("gives AI routes 150 s and everything else 90 s", async () => {
+    const seen: number[] = [];
+    const timeout = vi
+      .spyOn(AbortSignal, "timeout")
+      .mockImplementation((ms: number) => {
+        seen.push(ms);
+        return new AbortController().signal;
+      });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async () => Response.json({})),
+    );
+    await POST(req(), ctx);
+    await POST(new Request("http://web/api/projects", { method: "POST" }), {
+      params: Promise.resolve({ path: ["projects"] }),
+    });
+    timeout.mockRestore();
+    expect(seen).toEqual([150_000, 90_000]);
+  });
+});
