@@ -115,7 +115,7 @@ class HttpGemini:
         """Least thinking each family allows: these are short, structured tasks."""
         m = re.match(r"gemini-(\d+)", model)
         if m and int(m.group(1)) >= 3:
-            return {"thinkingLevel": "low"}
+            return {"thinkingLevel": "minimal" if "flash" in model else "low"}
         if "flash" in model:
             return {"thinkingBudget": 0}
         return None  # 2.x pro models cannot switch thinking off

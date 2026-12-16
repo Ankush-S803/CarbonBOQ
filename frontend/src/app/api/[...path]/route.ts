@@ -61,8 +61,14 @@ async function forward(
         signal: AbortSignal.timeout(WAKE_DEADLINE_MS),
       });
       // Render answers 502/503 while a sleeping service starts: wait and try again.
+      // The app's own 502/503 (always JSON, such as "Gemini is busy") are answers, not
+      // a host waking up, and go straight back: retrying would only repeat the work.
+      const fromApp = (res.headers.get("content-type") ?? "").includes(
+        "application/json",
+      );
       if (
         (res.status === 502 || res.status === 503) &&
+        !fromApp &&
         Date.now() - started < WAKE_DEADLINE_MS - RETRY_EVERY_MS
       ) {
         lastError = `backend answered ${res.status}`;
