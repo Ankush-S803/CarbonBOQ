@@ -10,9 +10,9 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db import get_session
 from app.elements import ELEMENTS
-from app.engine import Assumptions, EngineItem, ProjectResult, calculate_project
+from app.engine import Assumptions, ProjectResult, calculate_project
 from app.models import ActivityFactor, CategoryDefault, CostRate, EmissionFactor, SwapOption
-from app.parser import ParseError, parse_boq
+from app.parser import ParseError
 from app.reference import load_reference
 from app.report import SCHEMES
 from app.schemas import (
@@ -22,6 +22,7 @@ from app.schemas import (
     MaterialOut,
     ProjectOut,
     ReferenceOut,
+    SampleShowcase,
     SwapRequest,
 )
 from app.services import (
@@ -30,7 +31,6 @@ from app.services import (
     compute_results,
     create_project,
     get_item,
-    get_matcher,
     get_project,
     item_out,
     list_samples,
@@ -40,6 +40,8 @@ from app.services import (
     project_scenario,
     project_swaps,
     sample_bytes,
+    sample_engine_items,
+    sample_showcase,
     set_swap,
     update_item,
 )
@@ -123,13 +125,28 @@ def sample_result(db: DB, name: str = "three_storey_building.xlsx") -> ProjectRe
     if name not in list_samples():
         raise HTTPException(status_code=404, detail="Sample not found.")
     ref = load_reference(db)
-    matcher = get_matcher(ref.materials)
-    items = []
-    for n, p in enumerate(parse_boq(name, sample_bytes(name)).items):
-        m = matcher.match(p.description, p.unit, p.thickness_m)
-        items.append(EngineItem(n, p.description, p.element, p.quantity, p.unit, m.code,
-                                p.thickness_m, m.confidence))  # fmt: skip
+    items, _ = sample_engine_items(ref, name)
     return calculate_project(items, ref.materials, ref.defaults, ref.activity)
+
+
+DEMO_SWAPS = "M25_GGBS,BRICK_AAC"
+
+
+@router.get("/sample-scenario", response_model=SampleShowcase)
+def sample_scenario(
+    db: DB, name: str = "three_storey_building.xlsx", swaps: str = DEMO_SWAPS
+) -> dict[str, object]:
+    """Sample baseline against the named swaps (comma-separated codes), calculated live.
+
+    Read-only: nothing is stored. Defaults to the demo pair, M25 to 50% GGBS and clay
+    brick to AAC block, on the three-storey sample."""
+    if name not in list_samples():
+        raise HTTPException(status_code=404, detail="Sample not found.")
+    codes = [c.strip() for c in swaps.split(",") if c.strip()]
+    try:
+        return sample_showcase(db, name, codes)
+    except NotFound as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.post("/projects", response_model=ProjectOut, status_code=201)

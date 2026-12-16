@@ -3,7 +3,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.engine import Assumptions
+from app.engine import Assumptions, ProjectResult
+from app.swap_engine import Scenario, SwapEvaluation
 
 
 class CandidateOut(BaseModel):
@@ -95,3 +96,23 @@ class ReferenceOut(BaseModel):
     cost_rates: list[dict[str, Any]]
     swap_options: list[dict[str, Any]]
     elements: dict[str, str]
+
+
+class SampleLine(BaseModel):
+    description: str
+    quantity: float
+    unit: str
+    material_code: str | None
+    material: str | None
+    confidence: float
+
+
+class SampleShowcase(BaseModel):
+    """Read-only sample calculation for the landing page: baseline and scenario."""
+
+    name: str
+    baseline: ProjectResult
+    scenario_result: ProjectResult
+    scenario: Scenario
+    swaps: list[SwapEvaluation]
+    lines: list[SampleLine]

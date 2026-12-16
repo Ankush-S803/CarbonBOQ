@@ -145,3 +145,25 @@ def test_delete_project(client: TestClient) -> None:
     p = _upload(client, "small_residential.csv")
     assert client.delete(f"/api/projects/{p['id']}").status_code == 204
     assert client.get(f"/api/projects/{p['id']}").status_code == 404
+
+
+def test_sample_scenario_is_the_demo_pair(client: TestClient) -> None:
+    """The landing page's before/after strip: computed live, nothing stored."""
+    before = len(client.get("/api/samples").json())
+    r = client.get("/api/sample-scenario")
+    assert r.status_code == 200
+    body = r.json()
+    assert round(body["baseline"]["total_kgco2e"] / 1000, 1) == 471.3
+    sc = body["scenario"]
+    assert sc["applied"] == ["BRICK_AAC", "M25_GGBS"]
+    assert round(sc["scenario_kgco2e"] / 1000, 1) == 346.1
+    assert round(sc["saved_kgco2e"] / 1000, 1) == 125.2
+    assert round(sc["saved_share"] * 100, 1) == 26.6
+    assert round(sc["cost_delta_inr"]) == -94960
+    assert round(body["scenario_result"]["total_kgco2e"] / 1000, 1) == 346.1
+    assert {s["code"] for s in body["swaps"]} == {"M25_GGBS", "BRICK_AAC"}
+    assert len(body["lines"]) == 32
+    assert any(line["material_code"] == "CONC_M25" for line in body["lines"])
+    assert len(client.get("/api/samples").json()) == before
+    assert client.get("/api/sample-scenario?swaps=NOPE").status_code == 422
+    assert client.get("/api/sample-scenario?name=x.xlsx").status_code == 404

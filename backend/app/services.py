@@ -313,3 +313,65 @@ def project_report(session: Session, project: Project, scheme: str) -> bytes:
         activity=activity,
         row_refs={li.id: li.row_ref for li in project.items},
     )
+
+
+def sample_engine_items(
+    ref: Reference, name: str
+) -> tuple[list[EngineItem], list[tuple[str, float, str, str | None, float]]]:
+    """Parse and match a bundled sample without storing it.
+
+    Returns the engine items and, per line, (description, quantity, unit, matched code,
+    match confidence) for display.
+    """
+    matcher = get_matcher(ref.materials)
+    items: list[EngineItem] = []
+    lines: list[tuple[str, float, str, str | None, float]] = []
+    for n, p in enumerate(parse_boq(name, sample_bytes(name)).items):
+        m = matcher.match(p.description, p.unit, p.thickness_m)
+        items.append(EngineItem(n, p.description, p.element, p.quantity, p.unit, m.code,
+                                p.thickness_m, m.confidence))  # fmt: skip
+        lines.append((p.description, p.quantity, p.unit, m.code, m.confidence))
+    return items, lines
+
+
+def sample_showcase(session: Session, name: str, swap_codes: list[str]) -> dict[str, object]:
+    """Baseline, scenario and line examples for a sample BOQ, with the named swaps applied
+    to every line they fit. Read-only: nothing is written to the database."""
+    ref = load_reference(session)
+    swaps = load_swaps(session)
+    unknown = [c for c in swap_codes if c not in swaps]
+    if unknown:
+        raise NotFound(f"Unknown swap: {', '.join(unknown)}.")
+    base, lines = sample_engine_items(ref, name)
+    applied: dict[int, str] = {}
+    for code in swap_codes:
+        for item in base:
+            if item.material_code == swaps[code].from_code:
+                applied[item.id] = code
+    ctx = SwapContext(ref, swaps, load_costs(session), Assumptions())
+    summary = scenario(base, applied, ctx)
+    swapped: list[EngineItem] = []
+    for item in base:
+        swap_code = applied.get(item.id)
+        try:
+            swapped.append(substitute(item, swaps[swap_code], ref.materials) if swap_code else item)
+        except ConversionError:
+            swapped.append(item)
+    return {
+        "name": name,
+        "baseline": calculate_project(base, ref.materials, ref.defaults, ref.activity),
+        "scenario_result": calculate_project(swapped, ref.materials, ref.defaults, ref.activity),
+        "scenario": summary,
+        "swaps": [e for e in evaluate_swaps(base, applied, ctx) if e.code in swap_codes],
+        "lines": [
+            {
+                "description": d,
+                "quantity": q,
+                "unit": u,
+                "material_code": c,
+                "material": ref.materials[c].material if c else None,
+                "confidence": conf,
+            }
+            for d, q, u, c, conf in lines
+        ],
+    }

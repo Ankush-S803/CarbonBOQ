@@ -26,7 +26,13 @@ test("landing page shows a live sample calculation", async ({ page }) => {
   await expect(total).toBeVisible();
   const api = await (await page.request.get("/api/sample-result")).json();
   await expect(total).toHaveText(tonnesText(api.total_kgco2e));
-  await expect(page.getByText("Embodied carbon (tCO₂e)")).toBeVisible();
+  // Before/after strip: the demo pair, straight from the API.
+  const sc = await (await page.request.get("/api/sample-scenario")).json();
+  expect(tonnesText(sc.baseline.total_kgco2e)).toBe("471.3");
+  expect(tonnesText(sc.scenario.scenario_kgco2e)).toBe("346.1");
+  await page.getByTestId("before-after").scrollIntoViewIfNeeded();
+  await expect(page.getByTestId("sample-saved")).toHaveText(`−${tonnesText(sc.scenario.saved_kgco2e)}t`);
+  await expect(page.getByTestId("sample-cost")).toContainText("−₹94,960");
   expect(errors).toEqual([]);
 });
 
