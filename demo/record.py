@@ -13,7 +13,7 @@ Pipeline (one command):
    screen are read again and must match what the voice says.
 4. Mix: place every clip at the wall-clock time its sentence started on screen, write
    captions.srt with the same times, and burn the captions into carbonboq-demo.mp4.
-5. Check: duration 170-190 s, no console errors, one frame per scene saved for review.
+5. Check: duration 165-180 s (the entry limit is 3 minutes), no console errors, one frame per scene saved for review.
 
 Start the app first (demo/run_app.sh, or `docker compose up`), then:
 
@@ -378,9 +378,6 @@ def tonnes_re(text: str) -> str:
 async def read_values(page: Page, base: str, record: Actor | None = None) -> dict[str, str]:
     """Headless probe: same flow as the video, reading every narrated number off the page."""
     v: dict[str, str] = {}
-    await page.goto(f"{base}/")
-    v["L_total"] = (await page.get_by_test_id("total-tonnes").inner_text()).strip()
-
     await page.goto(f"{base}/app")
     await page.get_by_test_id("file-input").set_input_files(str(SAMPLES / "messy_boq.xlsx"))
     await page.get_by_test_id("review-table").wait_for()
@@ -390,8 +387,7 @@ async def read_values(page: Page, base: str, record: Actor | None = None) -> dic
     v["M_assumed"] = re.search(r"assumed (M\d+)", await note.first.inner_text()).group(1)  # type: ignore[union-attr]
 
     await page.get_by_role("button", name="Start a new BOQ").click()
-    row = page.locator("li").filter(has_text="Three-storey building")
-    await row.get_by_role("button", name="Use").click()
+    await page.get_by_role("button", name="Open sample: Three-storey building").click()
     await page.get_by_test_id("review-table").wait_for()
     await page.get_by_role("button", name="Calculate embodied carbon").click()
     await page.get_by_test_id("total-tonnes").wait_for()
@@ -404,8 +400,20 @@ async def read_values(page: Page, base: str, record: Actor | None = None) -> dic
     return v
 
 
+async def settled_text(loc: Locator, tries: int = 40) -> str:
+    """The text once it stops changing: the total counts up from zero when it appears."""
+    last = (await loc.inner_text()).strip()
+    for _ in range(tries):
+        await asyncio.sleep(0.4)
+        now = (await loc.inner_text()).strip()
+        if now == last:
+            return now
+        last = now
+    raise RuntimeError(f"{loc} kept changing: last {last!r}")
+
+
 async def read_results(page: Page) -> dict[str, str]:
-    total = (await page.get_by_test_id("total-tonnes").inner_text()).strip()
+    total = await settled_text(page.get_by_test_id("total-tonnes"))
     rows = page.locator("section[aria-labelledby=by-element] table tbody tr")
     best, best_val = "", -1.0
     for i in range(await rows.count()):
@@ -506,34 +514,41 @@ async def scene0(page: Page, a: Actor, c: Clock, base: str) -> None:
 
 async def scene1(page: Page, a: Actor, c: Clock, base: str) -> None:
     await page.goto(f"{base}/")
-    await page.get_by_test_id("total-tonnes").wait_for()
+    await page.get_by_test_id("building").wait_for()
     await a.move(1150, 640, 900)
+    await a.to(page.locator("#hero"), 0.4, 0.5, 1400)
     await c.cue(1)
-    await a.to(page.locator("main p").first, 0.75, 0.3, 1600)
-    await c.cue(3)
-    await a.to(page.get_by_role("link", name="Upload your own"), 0.5, 0.5, 1400)
+    await a.to(page.locator("main p").first, 0.7, 0.4, 1600)
+    await c.cue(2)
+    await a.to(page.get_by_role("link", name="Upload a BOQ"), 0.5, 0.5, 1400)
 
 
 async def scene2(page: Page, a: Actor, c: Clock, base: str) -> None:
-    await a.to(page.locator("main p").first, 0.15, 0.4, 1000)
+    fig = page.get_by_test_id("building")
+    await a.to(fig, 0.5, 0.35, 1200)
     await c.cue(1)
-    await a.to(page.get_by_role("heading", name=re.compile("^Sample:")), 0.4, 0.5)
+    for name, hold in (("Floor and roof slabs", 2.6), ("Brick walls", 2.2)):
+        part = fig.get_by_role("button", name=name, exact=True)
+        b = await a.box(part.locator("rect, path").first)
+        await a.move(b["x"] + b["width"] * 0.5, b["y"] + b["height"] * 0.5, 900)
+        await asyncio.sleep(hold)
     await c.cue(2)
-    await a.to(page.get_by_test_id("total-tonnes"), 0.5, 0.6)
+    await a.click(page.get_by_role("switch", name="Use GGBS concrete"))
+    await asyncio.sleep(1.4)
+    await a.click(page.get_by_role("switch", name="Use AAC blocks"))
+    await asyncio.sleep(1.2)
+    await a.to(fig, 0.5, 0.3, 1000)
     await c.cue(3)
-    for label in ("A1–A3 Product", "A4 Transport", "A5 Construction"):
-        await a.to(page.get_by_text(label, exact=True).first, 0.5, 0.5, 450)
-        await asyncio.sleep(0.3)
-    chart = page.locator(".recharts-wrapper").first
-    b = await a.box(chart)
-    await a.move(b["x"] + b["width"] * 0.55, b["y"] + b["height"] * 0.09, 800)
-    await asyncio.sleep(1.0)
-    await a.move(b["x"] + b["width"] * 0.45, b["y"] + b["height"] * 0.2, 600)
+    await a.move(a.x + 200, a.y, 500)
+    await a.scroll_el(page.locator("#ai-h"), top=60, ms=2400)
+    await c.cue(4)
+    await a.to(page.locator("#ai-h"), 0.3, 0.5, 900)
+    await a.move(a.x + 120, a.y + 260, 1200)
 
 
 async def scene3(page: Page, a: Actor, c: Clock, base: str) -> None:
-    await a.scroll_to(0, 900)
-    await a.click(page.get_by_role("link", name="Calculator"))
+    await a.scroll_to(0, 1200)
+    await a.click(page.locator("header").get_by_role("link", name="Calculator", exact=True))
     await page.get_by_test_id("file-input").wait_for(state="attached")
     await asyncio.sleep(0.6)
     await a.to(page.get_by_text("Choose file", exact=True))
@@ -554,23 +569,27 @@ async def scene3(page: Page, a: Actor, c: Clock, base: str) -> None:
     note = page.get_by_text(re.compile(r"No concrete grade in the description; assumed M\d+")).first
     await a.to(note, 0.3, 0.5)
     await c.cue(4)
-    sel = page.get_by_label("Material for line 7a")
-    await a.to(sel, 0.5, 0.5)
-    await a.press_visual()
-    await sel.select_option("CONC_M25")
+    line7a = re.compile(r"^Material for line 7a:")
+    await a.click(page.get_by_role("button", name=line7a))
+    search = page.get_by_role("combobox", name="Search materials")
+    await search.wait_for()
+    await asyncio.sleep(0.3)
+    await search.press_sequentially("m25 opc", delay=120)
+    await asyncio.sleep(0.5)
+    await a.click(page.get_by_role("option", name=re.compile("Ready-mix concrete M25, OPC")).first)
     await asyncio.sleep(0.9)
     # The fixed line leaves the "needs check" filter; show it again among all lines.
-    await a.click(page.get_by_role("button", name="All lines"))
+    await a.click(page.get_by_role("button", name=re.compile(r"^All lines")))
     await asyncio.sleep(0.4)
-    await a.to(page.get_by_label("Material for line 7a"), 0.5, 0.5)
+    await a.to(page.get_by_role("button", name=line7a), 0.5, 0.5)
 
 
 async def scene4(page: Page, a: Actor, c: Clock, base: str, live: dict[str, str]) -> None:
     await a.click(page.get_by_role("button", name="Start a new BOQ"))
-    row = page.locator("li").filter(has_text="Three-storey building")
-    await row.wait_for()
+    sample = page.get_by_role("button", name="Open sample: Three-storey building")
+    await sample.wait_for()
     await asyncio.sleep(0.4)
-    await a.click(row.get_by_role("button", name="Use"))
+    await a.click(sample)
     await page.get_by_test_id("review-table").wait_for()
     await asyncio.sleep(0.4)
     calc = page.get_by_role("button", name="Calculate embodied carbon")
@@ -923,8 +942,8 @@ async def main() -> None:
     planned = sum(sc.dur for sc in scenes)
     log(f"narration: {words} words, {speech:.1f}s of speech ({words / speech * 60:.0f} wpm), "
         f"planned video {planned:.1f}s")
-    if not 170 <= planned <= 190:
-        raise SystemExit(f"Planned length {planned:.1f}s is outside 170-190 s; edit script.md")
+    if not 165 <= planned <= 180:
+        raise SystemExit(f"Planned length {planned:.1f}s is outside 165-180 s; edit script.md")
 
     xvfb = start_display()
     try:
