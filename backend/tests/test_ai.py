@@ -1,14 +1,18 @@
 """HttpGemini against a fake HTTP transport: no request leaves the machine."""
 
 import json
+from collections.abc import Callable
 from typing import Any
 
 import httpx
 import pytest
 
+from app import ai
 from app.ai import AIError, HttpGemini
 
 SCHEMA: dict[str, Any] = {"type": "object", "properties": {"summary": {"type": "string"}}}
+MODELS = ["gemini-2.5-flash", "gemini-3-flash", "gemini-3-flash-lite", "gemini-3-pro",
+          "gemini-3-flash-preview-09", "gemini-2.5-flash-lite"]  # fmt: skip
 
 
 def ok(payload: dict[str, Any]) -> httpx.Response:
@@ -16,47 +20,74 @@ def ok(payload: dict[str, Any]) -> httpx.Response:
     return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": text}]}}]})
 
 
-def client(handler: Any) -> tuple[HttpGemini, list[httpx.Request]]:
-    seen: list[httpx.Request] = []
-
-    def record(req: httpx.Request) -> httpx.Response:
-        seen.append(req)
-        return handler(req, len(seen))
-
-    return HttpGemini("k", "gemini-2.5-flash", transport=httpx.MockTransport(record)), seen
+Gen = Callable[[str, int], httpx.Response]
 
 
-def test_thinking_is_off_and_the_key_goes_in_a_header() -> None:
-    g, seen = client(lambda req, n: ok({"summary": "x"}))
-    assert g.generate_json("p", SCHEMA) == {"summary": "x"}
-    body = json.loads(seen[0].content)
+def client(gen: Gen, wanted: str = "", models: list[str] | None = MODELS):
+    """gen(model, n) answers the n-th generateContent call; ListModels answers `models`."""
+    ai._MODELS.clear()
+    calls: list[httpx.Request] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        if req.url.path.endswith("/models"):
+            if models is None:
+                return httpx.Response(403)
+            return httpx.Response(200, json={"models": [
+                {"name": f"models/{m}", "supportedGenerationMethods": ["generateContent"]}
+                for m in models]})  # fmt: skip
+        calls.append(req)
+        model = req.url.path.rsplit("/", 1)[1].split(":")[0]
+        return gen(model, len(calls))
+
+    return HttpGemini("k", wanted, transport=httpx.MockTransport(handler)), calls
+
+
+def test_picks_the_newest_stable_flash_with_thinking_off_and_key_in_header() -> None:
+    g, calls = client(lambda m, n: ok({"summary": m}))
+    assert g.model == "gemini-3-flash"
+    assert g.generate_json("p", SCHEMA) == {"summary": "gemini-3-flash"}
+    body = json.loads(calls[0].content)
     assert body["generationConfig"]["thinkingConfig"] == {"thinkingBudget": 0}
-    assert seen[0].headers["x-goog-api-key"] == "k"
-    assert "k" not in str(seen[0].url.params)
+    assert calls[0].headers["x-goog-api-key"] == "k"
+    assert "k" not in str(calls[0].url.params)
 
 
-def test_busy_model_falls_back_to_the_lite_model_once() -> None:
-    g, seen = client(lambda req, n: httpx.Response(503) if n == 1 else ok({"summary": "y"}))
-    assert g.generate_json("p", SCHEMA) == {"summary": "y"}
-    assert "gemini-2.5-flash:generateContent" in str(seen[0].url)
-    assert "gemini-2.5-flash-lite:generateContent" in str(seen[1].url)
-    assert g.model == "gemini-2.5-flash-lite"
+def test_a_configured_model_is_used_when_the_key_offers_it() -> None:
+    g, _ = client(lambda m, n: ok({"summary": m}), wanted="gemini-2.5-flash")
+    assert g.generate_json("p", SCHEMA) == {"summary": "gemini-2.5-flash"}
+    g, _ = client(lambda m, n: ok({"summary": m}), wanted="gemini-9-flash")
+    assert g.generate_json("p", SCHEMA) == {"summary": "gemini-3-flash"}
 
 
-def test_timeout_then_busy_says_gemini_is_busy() -> None:
-    def handler(req: httpx.Request, n: int) -> httpx.Response:
-        if n == 1:
-            raise httpx.ReadTimeout("slow", request=req)
-        return httpx.Response(503)
+def test_busy_slow_or_missing_model_falls_back_to_the_newest_lite_once() -> None:
+    for first in (httpx.Response(503), httpx.Response(404), None):
 
-    g, seen = client(handler)
+        def gen(m: str, n: int, first: httpx.Response | None = first) -> httpx.Response:
+            if n == 1:
+                if first is None:
+                    raise httpx.ReadTimeout("slow")
+                return first
+            return ok({"summary": m})
+
+        g, calls = client(gen)
+        assert g.generate_json("p", SCHEMA) == {"summary": "gemini-3-flash-lite"}
+        assert len(calls) == 2
+
+
+def test_both_busy_says_gemini_is_busy() -> None:
+    g, calls = client(lambda m, n: httpx.Response(503))
     with pytest.raises(AIError, match="Gemini is busy right now"):
         g.generate_json("p", SCHEMA)
-    assert len(seen) == 2
+    assert len(calls) == 2
 
 
 def test_bad_request_is_not_retried() -> None:
-    g, seen = client(lambda req, n: httpx.Response(400))
+    g, calls = client(lambda m, n: httpx.Response(400, json={"error": {"message": "bad"}}))
     with pytest.raises(AIError, match="HTTP 400"):
         g.generate_json("p", SCHEMA)
-    assert len(seen) == 1
+    assert len(calls) == 1
+
+
+def test_without_a_model_list_it_uses_the_configured_or_default_model() -> None:
+    g, _ = client(lambda m, n: ok({"summary": m}), models=None)
+    assert g.generate_json("p", SCHEMA) == {"summary": ai.DEFAULT_MODEL}

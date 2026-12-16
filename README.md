@@ -110,8 +110,9 @@ Notes:
   taken), set the real one on `carbonboq-web` under **Environment**; it is read at run time,
   so the service restart Render does on save is enough. A bare host without `https://` works.
 - **AI assist (optional)**: set `GEMINI_API_KEY` on `carbonboq-api` (not on the frontend)
-  under **Environment**. Keys come from Google AI Studio. `GEMINI_MODEL` changes the model
-  (default `gemini-2.5-flash`). Without a key, the AI panels say they are off and
+  under **Environment**. Keys come from Google AI Studio. By default the newest stable
+  Gemini flash model the key can use is chosen (a busy one falls back to the newest
+  flash-lite); `GEMINI_MODEL` names a model instead. Without a key, the AI panels say they are off and
   everything else works the same.
 - The backend reads the database URL Render provides; `postgres://` and `postgresql://`
   URLs are switched to the psycopg driver automatically.
