@@ -21,6 +21,6 @@ frontend/playwright-report/
 .check/
 
 # Demo video: big binaries and work files stay out of git
-demo/*.mp4
-demo/out/
-demo/.cache/
+# Demo video and its recording scripts stay out of the repository
+demo/
+*.mp4
