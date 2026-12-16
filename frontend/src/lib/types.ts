@@ -168,3 +168,27 @@ export interface SampleShowcase {
   swaps: SwapEvaluation[];
   lines: SampleLine[];
 }
+
+/** GET /api/projects/{id}/scenario/steps: each applied swap's step; steps add up. */
+export interface ScenarioStep {
+  code: string;
+  title: string;
+  lines: number;
+  saved_kgco2e: number;
+  cost_delta_inr: number | null;
+}
+
+export interface ScenarioBreakdown {
+  scenario: Scenario;
+  steps: ScenarioStep[];
+}
+
+export interface SavedScenario {
+  id: number;
+  name: string;
+  created_at: string;
+  swaps: string[];
+  lines: number;
+  stale_lines: number;
+  scenario: Scenario;
+}

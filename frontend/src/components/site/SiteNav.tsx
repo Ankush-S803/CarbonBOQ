@@ -51,9 +51,15 @@ export function SiteNav() {
           <Wordmark />
         </Link>
         <LayoutGroup>
-          <nav aria-label="Main" className="hidden items-center gap-8 text-sm sm:flex">
+          <nav
+            aria-label="Main"
+            className="hidden items-center gap-8 text-sm sm:flex"
+          >
             <ul className="flex gap-6">{items}</ul>
-            <a href="https://github.com/Ankush-S803/CarbonBOQ" className="text-ink-2 no-underline hover:text-ink">
+            <a
+              href="https://github.com/Ankush-S803/CarbonBOQ"
+              className="text-ink-2 no-underline hover:text-ink"
+            >
               Source
             </a>
             <ThemeToggle />
@@ -70,10 +76,17 @@ export function SiteNav() {
         </button>
       </div>
       {open && (
-        <nav id="mobile-menu" aria-label="Main" className="border-t border-rule px-4 pb-4 sm:hidden">
+        <nav
+          id="mobile-menu"
+          aria-label="Main"
+          className="border-t border-rule px-4 pb-4 sm:hidden"
+        >
           <ul className="space-y-1 pt-2 text-base">{items}</ul>
           <div className="mt-3 flex items-center justify-between">
-            <a href="https://github.com/Ankush-S803/CarbonBOQ" className="text-ink-2">
+            <a
+              href="https://github.com/Ankush-S803/CarbonBOQ"
+              className="text-ink-2"
+            >
               Source on GitHub
             </a>
             <ThemeToggle />

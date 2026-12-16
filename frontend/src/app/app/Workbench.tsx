@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
+import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
@@ -11,7 +12,7 @@ import {
   type ProcessingSource,
   type StageView,
 } from "@/components/Processing";
-import { ResultsDashboard } from "@/components/ResultsDashboard";
+import { LineResults, ResultsDashboard } from "@/components/ResultsDashboard";
 import { type ItemPatch, ReviewTable } from "@/components/ReviewTable";
 import { ErrorNote, LoadingNote } from "@/components/StateNote";
 import { SwapPanel } from "@/components/SwapPanel";
@@ -19,6 +20,10 @@ import { UploadPanel } from "@/components/UploadPanel";
 import { ProjectTitle } from "@/components/workbench/ProjectTitle";
 import { RecentProjects } from "@/components/workbench/RecentProjects";
 import { STEPS, type Step, StepNav } from "@/components/workbench/StepNav";
+import { MaccChart } from "@/components/results/MaccChart";
+import { SavedScenarios } from "@/components/results/SavedScenarios";
+import { ScenarioTable } from "@/components/results/ScenarioTable";
+import { Waterfall } from "@/components/results/Waterfall";
 import { ApiError, api } from "@/lib/api";
 import { useMotion } from "@/lib/motion";
 import { FILTERS, type ReviewFilter } from "@/lib/review";
@@ -28,9 +33,18 @@ import type {
   MaterialOption,
   Project,
   ProjectResult,
-  Scenario,
+  ScenarioBreakdown,
   SwapEvaluation,
 } from "@/lib/types";
+
+const ScenarioChart = dynamic(
+  () =>
+    import("@/components/charts/ScenarioChart").then((m) => m.ScenarioChart),
+  {
+    ssr: false,
+    loading: () => <div className="h-72 animate-pulse bg-paper-2" />,
+  },
+);
 
 const STAGES: StageView[] = [
   { key: "read", label: "Read the rows", state: "waiting" },
@@ -62,14 +76,19 @@ const tonnes = (kg: number) =>
     maximumFractionDigits: 1,
   });
 
-type ResultsBundle = [ProjectResult, ProjectResult, SwapEvaluation[], Scenario];
+type ResultsBundle = [
+  ProjectResult,
+  ProjectResult,
+  SwapEvaluation[],
+  ScenarioBreakdown,
+];
 
 function fetchResults(pid: string): Promise<ResultsBundle> {
   return Promise.all([
     api.results(pid),
     api.results(pid, true),
     api.swaps(pid),
-    api.scenario(pid),
+    api.steps(pid),
   ]);
 }
 
@@ -93,7 +112,8 @@ export function Workbench() {
   const [result, setResult] = useState<ProjectResult | null>(null);
   const [baseline, setBaseline] = useState<ProjectResult | null>(null);
   const [swaps, setSwaps] = useState<SwapEvaluation[]>([]);
-  const [scenario, setScenario] = useState<Scenario | null>(null);
+  const [breakdown, setBreakdown] = useState<ScenarioBreakdown | null>(null);
+  const scenario = breakdown?.scenario ?? null;
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<{ title: string; message: string } | null>(
     null,
@@ -166,7 +186,7 @@ export function Workbench() {
     setResult(r);
     setBaseline(b);
     setSwaps(s);
-    setScenario(sc);
+    setBreakdown(sc);
     setResultsFor(key);
     updateRecent(key.split(":")[0], { total_kgco2e: r.total_kgco2e });
   }, []);
@@ -487,22 +507,80 @@ export function Workbench() {
             {step === "results" && activeProject && result && !loadingLabel && (
               <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_18rem]">
                 <div className="min-w-0 space-y-10">
-                  <ResultsDashboard result={result} />
-                  <section aria-labelledby="swaps-heading">
-                    <h2 id="swaps-heading" className="text-xl">
-                      Lower-carbon swaps
-                    </h2>
-                    <div className="mt-3">
-                      <SwapPanel
-                        swaps={swaps}
-                        scenario={scenario}
-                        baselineElements={baseline?.by_element ?? []}
-                        scenarioElements={result.by_element}
-                        busyCode={swapBusy}
-                        onToggle={toggleSwap}
-                      />
+                  <ResultsDashboard
+                    result={result}
+                    scenario={scenario}
+                    projectId={activeProject.id}
+                    filename={activeProject.filename}
+                    onSetArea={(m2) =>
+                      saveAssumptions({
+                        ...activeProject.assumptions,
+                        built_up_area_m2: m2,
+                      })
+                    }
+                  />
+                  <section
+                    aria-labelledby="swaps-heading"
+                    className="space-y-8"
+                  >
+                    <div>
+                      <h2 id="swaps-heading" className="text-xl">
+                        Lower-carbon swaps
+                      </h2>
+                      <div className="mt-3">
+                        <SwapPanel
+                          swaps={swaps}
+                          scenario={scenario}
+                          busyCode={swapBusy}
+                          onToggle={toggleSwap}
+                        />
+                      </div>
                     </div>
+                    {breakdown && breakdown.steps.length > 0 && (
+                      <div className="grid gap-8 2xl:grid-cols-2">
+                        <section aria-labelledby="waterfall-h">
+                          <h3 id="waterfall-h" className="text-lg">
+                            From baseline to these swaps
+                          </h3>
+                          <div className="mt-3">
+                            <Waterfall breakdown={breakdown} />
+                          </div>
+                        </section>
+                        <section aria-labelledby="scenario-chart">
+                          <h3 id="scenario-chart" className="text-lg">
+                            Baseline and with swaps, by element
+                          </h3>
+                          <div className="mt-3 space-y-4">
+                            <ScenarioChart
+                              baseline={baseline?.by_element ?? []}
+                              scenario={result.by_element}
+                            />
+                            <ScenarioTable
+                              baseline={baseline?.by_element ?? []}
+                              scenario={result.by_element}
+                            />
+                          </div>
+                        </section>
+                      </div>
+                    )}
+                    {swaps.length > 0 && (
+                      <section aria-labelledby="macc-h">
+                        <h3 id="macc-h" className="text-lg">
+                          Cost per tonne saved
+                        </h3>
+                        <div className="mt-3">
+                          <MaccChart swaps={swaps} />
+                        </div>
+                      </section>
+                    )}
+                    <SavedScenarios
+                      projectId={activeProject.id}
+                      current={scenario}
+                      version={resultsFor ?? ""}
+                      onApplied={() => refreshResults(activeProject.id)}
+                    />
                   </section>
+                  <LineResults items={result.items} />
                 </div>
                 <aside className="space-y-4">
                   <ExportPanel

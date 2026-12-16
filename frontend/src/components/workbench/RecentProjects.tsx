@@ -55,7 +55,8 @@ export function RecentProjects({
               <td>
                 <span className="block">{p.name}</span>
                 <span className="font-mono text-xs text-ink-3">
-                  <span className="break-all">{p.filename}</span>, {p.lines} lines
+                  <span className="break-all">{p.filename}</span>, {p.lines}{" "}
+                  lines
                 </span>
               </td>
               <td className="hidden text-ink-2 sm:table-cell">

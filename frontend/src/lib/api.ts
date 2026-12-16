@@ -4,7 +4,9 @@ import type {
   MaterialOption,
   Project,
   ProjectResult,
+  SavedScenario,
   Scenario,
+  ScenarioBreakdown,
   SwapEvaluation,
 } from "./types";
 
@@ -80,6 +82,21 @@ export const api = {
   swaps: (pid: string) =>
     request<SwapEvaluation[]>(`/api/projects/${pid}/swaps`),
   scenario: (pid: string) => request<Scenario>(`/api/projects/${pid}/scenario`),
+  steps: (pid: string) =>
+    request<ScenarioBreakdown>(`/api/projects/${pid}/scenario/steps`),
+  savedScenarios: (pid: string) =>
+    request<SavedScenario[]>(`/api/projects/${pid}/scenarios`),
+  saveScenario: (pid: string, name: string) =>
+    request<SavedScenario>(
+      `/api/projects/${pid}/scenarios`,
+      json("POST", { name }),
+    ),
+  applySaved: (pid: string, id: number) =>
+    request<SavedScenario>(`/api/projects/${pid}/scenarios/${id}/apply`, {
+      method: "POST",
+    }),
+  deleteSaved: (pid: string, id: number) =>
+    request<void>(`/api/projects/${pid}/scenarios/${id}`, { method: "DELETE" }),
   applySwap: (pid: string, code: string, itemIds?: number[]) =>
     request<{ applied: number }>(
       `/api/projects/${pid}/swaps`,

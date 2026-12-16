@@ -81,7 +81,11 @@ export function StageBar({
         {dimension && (
           <div aria-hidden className="relative h-2">
             {bounds.slice(1).map((b) => (
-              <span key={b.key} className="absolute top-0 h-2 w-px bg-ink-3" style={{ left: `${b.start * 100}%` }} />
+              <span
+                key={b.key}
+                className="absolute top-0 h-2 w-px bg-ink-3"
+                style={{ left: `${b.start * 100}%` }}
+              />
             ))}
           </div>
         )}
@@ -91,7 +95,11 @@ export function StageBar({
           {bounds.map((b) => (
             <div key={b.key}>
               <dt className="flex items-center gap-1.5 text-xs text-ink-2">
-                <span aria-hidden className="inline-block h-2.5 w-2.5 rounded-[1px]" style={{ background: b.color }} />
+                <span
+                  aria-hidden
+                  className="inline-block h-2.5 w-2.5 rounded-[1px]"
+                  style={{ background: b.color }}
+                />
                 {b.label} {b.name}
               </dt>
               <dd className="tnum font-serif text-lg leading-tight">

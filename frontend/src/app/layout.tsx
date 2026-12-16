@@ -8,6 +8,7 @@ import "@fontsource/ibm-plex-mono/400.css";
 import "./globals.css";
 
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { Toaster } from "@/components/site/Toaster";
 import { SiteNav } from "@/components/site/SiteNav";
 import { THEME_SCRIPT } from "@/components/site/ThemeToggle";
 
@@ -15,11 +16,21 @@ const DESCRIPTION =
   "Upload an Indian construction BOQ and get embodied carbon (EN 15978 A1–A5) by element and stage, with lower-carbon swaps and their cost in rupees.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.CARBONBOQ_SITE_URL ?? "https://carbonboq-web.onrender.com"),
-  title: { default: "CarbonBOQ: embodied carbon from your bill of quantities", template: "%s | CarbonBOQ" },
+  metadataBase: new URL(
+    process.env.CARBONBOQ_SITE_URL ?? "https://carbonboq-web.onrender.com",
+  ),
+  title: {
+    default: "CarbonBOQ: embodied carbon from your bill of quantities",
+    template: "%s | CarbonBOQ",
+  },
   description: DESCRIPTION,
   applicationName: "CarbonBOQ",
-  openGraph: { type: "website", siteName: "CarbonBOQ", description: DESCRIPTION, locale: "en_IN" },
+  openGraph: {
+    type: "website",
+    siteName: "CarbonBOQ",
+    description: DESCRIPTION,
+    locale: "en_IN",
+  },
   twitter: { card: "summary_large_image", description: DESCRIPTION },
 };
 
@@ -30,7 +41,11 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html lang="en-IN" suppressHydrationWarning>
       <head>
@@ -48,6 +63,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
         </main>
         <SiteFooter />
+        <Toaster />
       </body>
     </html>
   );

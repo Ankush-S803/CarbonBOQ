@@ -1,16 +1,21 @@
 "use client";
 
 import { FactorBadge } from "@/components/Badges";
-import { ScenarioChart } from "@/components/charts/ScenarioChart";
 import { EmptyNote } from "@/components/StateNote";
 import { formatPct, formatRupees, tonnes } from "@/lib/format";
-import type { GroupTotal, Scenario, SwapEvaluation } from "@/lib/types";
+import type { Scenario, SwapEvaluation } from "@/lib/types";
 
-function CostDelta({ value, status }: { value: number | null; status: string }) {
+function CostDelta({
+  value,
+  status,
+}: {
+  value: number | null;
+  status: string;
+}) {
   if (value === null) return <span className="text-ink-3">no rate</span>;
-  const cheaper = value < 0;
+  // Rupees stay in ink: green is kept for carbon savings.
   return (
-    <span className={cheaper ? "text-ok" : value > 0 ? "text-bad" : undefined}>
+    <span className="whitespace-nowrap">
       {value > 0 ? "+" : ""}
       {formatRupees(value)}
       {status === "indicative" && <span className="text-ink-3">*</span>}
@@ -21,23 +26,20 @@ function CostDelta({ value, status }: { value: number | null; status: string }) 
 export function SwapPanel({
   swaps,
   scenario,
-  baselineElements,
-  scenarioElements,
   busyCode,
   onToggle,
 }: {
   swaps: SwapEvaluation[];
   scenario: Scenario | null;
-  baselineElements: GroupTotal[];
-  scenarioElements: GroupTotal[];
   busyCode: string | null;
   onToggle: (s: SwapEvaluation, apply: boolean) => void;
 }) {
   if (swaps.length === 0) {
     return (
       <EmptyNote title="No swaps apply to this BOQ">
-        Swaps exist for OPC concrete (M20–M40), clay brick, concrete block, primary rebar and OPC
-        cement. None of those materials appear in the matched lines.
+        Swaps exist for OPC concrete (M20–M40), clay brick, concrete block,
+        primary rebar and OPC cement. None of those materials appear in the
+        matched lines.
       </EmptyNote>
     );
   }
@@ -45,17 +47,23 @@ export function SwapPanel({
   return (
     <div className="space-y-6">
       {scenario && applied.length > 0 && (
-        <div className="grid gap-4 border-y border-ink py-3 sm:grid-cols-3" data-testid="scenario-summary">
+        <div
+          className="grid gap-4 border-y border-ink py-3 sm:grid-cols-3"
+          data-testid="scenario-summary"
+        >
           <div>
             <p className="eyebrow">Baseline</p>
             <p className="tnum text-xl">{tonnes(scenario.baseline_kgco2e)} t</p>
           </div>
           <div>
-            <p className="eyebrow">With {applied.length} swap{applied.length > 1 ? "s" : ""}</p>
+            <p className="eyebrow">
+              With {applied.length} swap{applied.length > 1 ? "s" : ""}
+            </p>
             <p className="tnum text-xl">
               {tonnes(scenario.scenario_kgco2e)} t{" "}
               <span className="text-base text-ok" data-testid="scenario-saved">
-                −{tonnes(scenario.saved_kgco2e)} t ({formatPct(scenario.saved_share)})
+                −{tonnes(scenario.saved_kgco2e)} t (
+                {formatPct(scenario.saved_share)})
               </span>
             </p>
           </div>
@@ -88,7 +96,8 @@ export function SwapPanel({
                   <td className="min-w-64">
                     <p className="font-medium">{s.title}</p>
                     <p className="text-xs text-ink-2">
-                      {s.from_material} → {s.to_material} <FactorBadge status={s.factor_status} />
+                      {s.from_material} → {s.to_material}{" "}
+                      <FactorBadge status={s.factor_status} />
                     </p>
                     <p className="text-xs text-ink-3">{s.caveat}</p>
                     {s.problems.map((p) => (
@@ -98,13 +107,20 @@ export function SwapPanel({
                     ))}
                   </td>
                   <td className="num">{s.item_ids.length}</td>
-                  <td className="num font-semibold">{tonnes(s.saved_kgco2e)}</td>
+                  <td className="num font-semibold">
+                    {tonnes(s.saved_kgco2e)}
+                  </td>
                   <td className="num">{formatPct(s.saved_share)}</td>
                   <td className="num">
-                    <CostDelta value={s.cost_delta_inr} status={s.cost_status} />
+                    <CostDelta
+                      value={s.cost_delta_inr}
+                      status={s.cost_status}
+                    />
                   </td>
                   <td className="num">
-                    {s.inr_per_tco2e === null ? "—" : formatRupees(s.inr_per_tco2e)}
+                    {s.inr_per_tco2e === null
+                      ? "—"
+                      : formatRupees(s.inr_per_tco2e)}
                   </td>
                   <td>
                     <button
@@ -115,7 +131,11 @@ export function SwapPanel({
                       onClick={() => onToggle(s, !isApplied)}
                       data-testid={`swap-${s.code}`}
                     >
-                      {busyCode === s.code ? "…" : isApplied ? "Applied" : "Apply"}
+                      {busyCode === s.code
+                        ? "…"
+                        : isApplied
+                          ? "Applied"
+                          : "Apply"}
                     </button>
                   </td>
                 </tr>
@@ -125,21 +145,12 @@ export function SwapPanel({
         </table>
       </div>
       <p className="text-xs text-ink-3">
-        Savings are measured against the baseline, one swap at a time, through the full A1–A5
-        calculation. Two swaps for the same material (GGBS or fly ash) replace each other. *Cost
-        changes use indicative supply rates, not a published schedule: replace them with CPWD DSR or
-        local quotes. A negative cost change means the swap is cheaper.
+        Savings are measured against the baseline, one swap at a time, through
+        the full A1–A5 calculation. Two swaps for the same material (GGBS or fly
+        ash) replace each other. *Cost changes use indicative supply rates, not
+        a published schedule: replace them with CPWD DSR or local quotes. A
+        negative cost change means the swap is cheaper.
       </p>
-      {applied.length > 0 && (
-        <section aria-labelledby="scenario-chart">
-          <h3 id="scenario-chart" className="text-lg">
-            Baseline and with swaps, by element
-          </h3>
-          <div className="mt-2">
-            <ScenarioChart baseline={baselineElements} scenario={scenarioElements} />
-          </div>
-        </section>
-      )}
     </div>
   );
 }

@@ -8,13 +8,24 @@ const CONF_STYLE = {
   none: { cls: "text-bad bg-bad-wash", label: "No match" },
 } as const;
 
-export function ConfidenceBadge({ confidence, matched }: { confidence: number; matched: boolean }) {
+export function ConfidenceBadge({
+  confidence,
+  matched,
+}: {
+  confidence: number;
+  matched: boolean;
+}) {
   const level = confidenceLevel(confidence, matched);
   const s = CONF_STYLE[level];
   return (
-    <span className={`badge ${s.cls}`} title={`Match confidence ${(confidence * 100).toFixed(0)}%`}>
+    <span
+      className={`badge ${s.cls}`}
+      title={`Match confidence ${(confidence * 100).toFixed(0)}%`}
+    >
       {s.label}
-      {matched && <span className="tnum"> {(confidence * 100).toFixed(0)}</span>}
+      {matched && (
+        <span className="tnum"> {(confidence * 100).toFixed(0)}</span>
+      )}
     </span>
   );
 }
@@ -22,13 +33,19 @@ export function ConfidenceBadge({ confidence, matched }: { confidence: number; m
 export function FactorBadge({ status }: { status: FactorStatus | null }) {
   if (status === "needs_verification")
     return (
-      <span className="badge text-warn" title="Factor value still needs verification against its source">
+      <span
+        className="badge text-warn"
+        title="Factor value still needs verification against its source"
+      >
         verify
       </span>
     );
   if (status === "cited")
     return (
-      <span className="badge text-ok" title="Factor cited from the named source">
+      <span
+        className="badge text-ok"
+        title="Factor cited from the named source"
+      >
         cited
       </span>
     );

@@ -15,22 +15,33 @@ export function SiteFooter() {
             <span className="font-mono text-xs text-ink-3">v{VERSION}</span>
           </div>
           <p className="mt-3 text-ink-2">
-            Embodied carbon for Indian construction BOQs, modules A1–A5 of EN 15978. A first
-            estimate for design decisions, not a verified whole-building LCA.
+            Embodied carbon for Indian construction BOQs, modules A1–A5 of EN
+            15978. A first estimate for design decisions, not a verified
+            whole-building LCA.
           </p>
         </div>
         <nav aria-label="Footer">
           <p className="label">Pages</p>
           <ul className="mt-2 space-y-1">
-            <li><Link href="/">Overview</Link></li>
-            <li><Link href="/app">Calculator</Link></li>
-            <li><Link href="/methodology">Methodology and factors</Link></li>
+            <li>
+              <Link href="/">Overview</Link>
+            </li>
+            <li>
+              <Link href="/app">Calculator</Link>
+            </li>
+            <li>
+              <Link href="/methodology">Methodology and factors</Link>
+            </li>
           </ul>
         </nav>
         <div>
           <p className="label">Code and data</p>
           <ul className="mt-2 space-y-1">
-            <li><a href="https://github.com/Ankush-S803/CarbonBOQ">Source on GitHub</a></li>
+            <li>
+              <a href="https://github.com/Ankush-S803/CarbonBOQ">
+                Source on GitHub
+              </a>
+            </li>
             <li>
               <a href="https://github.com/Ankush-S803/CarbonBOQ/blob/main/docs/DATA_TODO.md">
                 Factors still to verify
@@ -38,8 +49,9 @@ export function SiteFooter() {
             </li>
           </ul>
           <p className="mt-4 text-xs text-ink-3">
-            Factors carry their source and status. Cost rates are indicative, not a published
-            schedule. Check flagged values before any submission.
+            Factors carry their source and status. Cost rates are indicative,
+            not a published schedule. Check flagged values before any
+            submission.
           </p>
         </div>
       </div>

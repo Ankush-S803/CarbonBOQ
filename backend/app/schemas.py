@@ -120,3 +120,33 @@ class SampleShowcase(BaseModel):
     scenario: Scenario
     swaps: list[SwapEvaluation]
     lines: list[SampleLine]
+
+
+class ScenarioStep(BaseModel):
+    """One applied swap's share of the scenario, taken in turn (they add up to the total)."""
+
+    code: str
+    title: str
+    lines: int
+    saved_kgco2e: float
+    cost_delta_inr: float | None
+
+
+class ScenarioBreakdown(BaseModel):
+    scenario: Scenario
+    steps: list[ScenarioStep]
+
+
+class SavedScenarioIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+
+
+class SavedScenarioOut(BaseModel):
+    id: int
+    name: str
+    created_at: datetime
+    swaps: list[str]
+    lines: int
+    # Lines whose material changed since saving, so their swap no longer fits.
+    stale_lines: int
+    scenario: Scenario

@@ -29,7 +29,9 @@ export function OpenSampleButton({
             const p = await api.fromSample(name);
             router.push(`/app?project=${p.id}&step=review`);
           } catch (e) {
-            setError(e instanceof Error ? e.message : "Could not open the sample.");
+            setError(
+              e instanceof Error ? e.message : "Could not open the sample.",
+            );
             setBusy(false);
           }
         }}

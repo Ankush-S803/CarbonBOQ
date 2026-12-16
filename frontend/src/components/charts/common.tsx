@@ -6,14 +6,24 @@ import { tonnes } from "@/lib/format";
 
 export const AXIS_STROKE = "var(--ink-3)";
 /** Tick and axis-label text: text ink, no stroke. */
-export const AXIS = { fill: "var(--ink-2)", fontSize: 12, fontFamily: "var(--font-sans)" };
+export const AXIS = {
+  fill: "var(--ink-2)",
+  fontSize: 12,
+  fontFamily: "var(--font-sans)",
+};
 export const GRID = "var(--paper-3)";
 export const SURFACE = "var(--paper)";
 
-type Payload = { name?: string | number; value?: number | string; color?: string };
+type Payload = {
+  name?: string | number;
+  value?: number | string;
+  color?: string;
+};
 
 /** Tooltip in text inks; a colour swatch carries identity. Values in tCO2e. */
-export function CarbonTooltip(props: Partial<TooltipContentProps<number, string>>) {
+export function CarbonTooltip(
+  props: Partial<TooltipContentProps<number, string>>,
+) {
   const { active, payload, label } = props;
   if (!active || !payload || payload.length === 0) return null;
   const rows = payload as unknown as Payload[];
@@ -33,7 +43,9 @@ export function CarbonTooltip(props: Partial<TooltipContentProps<number, string>
                 />
                 {p.name}
               </td>
-              <td className="text-right">{tonnes(Number(p.value ?? 0), 2)} t</td>
+              <td className="text-right">
+                {tonnes(Number(p.value ?? 0), 2)} t
+              </td>
             </tr>
           ))}
           {rows.length > 1 && (
@@ -48,12 +60,23 @@ export function CarbonTooltip(props: Partial<TooltipContentProps<number, string>
   );
 }
 
-export function LegendKey({ items }: { items: { label: string; color: string }[] }) {
+export function LegendKey({
+  items,
+}: {
+  items: { label: string; color: string }[];
+}) {
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2" aria-label="Legend">
+    <ul
+      className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2"
+      aria-label="Legend"
+    >
       {items.map((i) => (
         <li key={i.label} className="flex items-center gap-1.5">
-          <span aria-hidden className="inline-block h-2.5 w-2.5" style={{ background: i.color }} />
+          <span
+            aria-hidden
+            className="inline-block h-2.5 w-2.5"
+            style={{ background: i.color }}
+          />
           {i.label}
         </li>
       ))}

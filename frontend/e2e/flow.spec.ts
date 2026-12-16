@@ -101,6 +101,38 @@ test("upload 3-storey BOQ, check results, apply GGBS + AAC, export PDF", async (
     page.getByText("Baseline and with swaps, by element"),
   ).toBeVisible();
 
+  // The waterfall steps add up to the demo figures.
+  await expect(page.getByTestId("waterfall")).toContainText(
+    tonnesText(scenario.baseline_kgco2e),
+  );
+  await expect(page.getByTestId("waterfall")).toContainText(
+    tonnesText(scenario.scenario_kgco2e),
+  );
+
+  // Save the scenario, then export the line results as CSV.
+  await page.getByLabel("Scenario name").fill("GGBS and AAC");
+  await page.getByRole("button", { name: "Save these swaps" }).click();
+  await expect(page.getByTestId("saved-scenarios")).toContainText(
+    "GGBS and AAC",
+  );
+  const [csvDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByTestId("export-csv").click(),
+  ]);
+  expect(csvDownload.suggestedFilename()).toBe(
+    "carbonboq_three_storey_building.csv",
+  );
+  const csvText = readFileSync(await csvDownload.path()).toString("utf-8");
+  expect(csvText).toContain('Swaps applied,"BRICK_AAC, M25_GGBS"');
+
+  // The read-only share page shows the same total.
+  const shared = await page.context().newPage();
+  await shared.goto(`/p/${projectId}`);
+  await expect(shared.getByTestId("shared-total")).toHaveText(
+    tonnesText(scenario.scenario_kgco2e),
+  );
+  await shared.close();
+
   // Export
   await page.getByLabel("GRIHA").check();
   const [download] = await Promise.all([

@@ -2,47 +2,8 @@
 
 import { useState } from "react";
 
+import { SAMPLES } from "@/lib/samples";
 import { ACCEPTED, MAX_MB, validateFile } from "@/lib/title";
-
-/** Facts about the bundled files (see samples/README.md). */
-const SAMPLES = [
-  {
-    file: "three_storey_building.xlsx",
-    title: "Three-storey building",
-    kind: "G+2 RCC frame",
-    lines: 32,
-    area: "about 900 m²",
-    format: "Excel",
-    note: "Title block, section headings, MT/Cum/Sqm units, an LS item",
-  },
-  {
-    file: "messy_boq.xlsx",
-    title: "Messy estimate",
-    kind: "Row house, revised by hand",
-    lines: 12,
-    area: "not stated",
-    format: "Excel",
-    note: "cft/sft units, wrapped rows, subtotals, a typo, a missing grade",
-  },
-  {
-    file: "small_residential.csv",
-    title: "Small residence",
-    kind: "G+1 house",
-    lines: 13,
-    area: "about 150 m²",
-    format: "CSV",
-    note: "Clean CSV with a header row",
-  },
-  {
-    file: "small_residential.pdf",
-    title: "Small residence, as PDF",
-    kind: "G+1 house",
-    lines: 13,
-    area: "about 150 m²",
-    format: "Text PDF",
-    note: "The same BOQ, read from a PDF table",
-  },
-];
 
 export function UploadPanel({
   busy,

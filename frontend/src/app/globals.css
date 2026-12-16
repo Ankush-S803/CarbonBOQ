@@ -198,6 +198,16 @@ th.num {
   animation: row-flash 1.4s var(--ease);
 }
 
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.toast-in {
+  animation: toast-in 0.25s var(--ease);
+}
+
 kbd {
   font-family: var(--font-mono);
   font-size: 0.85em;

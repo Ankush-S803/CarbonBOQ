@@ -45,7 +45,9 @@ export function WakeRetry({ what }: { what: string }) {
   if (gaveUp) {
     return (
       <div role="alert" className="border-l-4 border-bad bg-bad-wash px-4 py-3">
-        <p className="font-semibold text-bad">The calculation server is not responding</p>
+        <p className="font-semibold text-bad">
+          The calculation server is not responding
+        </p>
         <p className="mt-1 text-sm text-ink">
           {what} could not be loaded. Please try again in a few minutes.
         </p>
@@ -64,14 +66,21 @@ export function WakeRetry({ what }: { what: string }) {
     );
   }
   return (
-    <div role="status" aria-live="polite" className="border-l-4 border-warn bg-warn-wash px-4 py-3">
+    <div
+      role="status"
+      aria-live="polite"
+      className="border-l-4 border-warn bg-warn-wash px-4 py-3"
+    >
       <p className="flex items-center gap-3 font-semibold text-ink">
-        <span aria-hidden className="inline-block h-3 w-3 animate-pulse rounded-full bg-accent" />
+        <span
+          aria-hidden
+          className="inline-block h-3 w-3 animate-pulse rounded-full bg-accent"
+        />
         Starting the calculation server…
       </p>
       <p className="mt-1 text-sm text-ink-2">
-        It sleeps when nobody has used it for a while and takes up to a minute to wake. {what}{" "}
-        will appear by itself when it is ready
+        It sleeps when nobody has used it for a while and takes up to a minute
+        to wake. {what} will appear by itself when it is ready
         {elapsed > 0 && (
           <>
             {" "}

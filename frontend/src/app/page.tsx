@@ -22,7 +22,8 @@ function steps(data: SampleShowcase): PipelineStep[] {
     data.lines.findIndex((l) => l.material_code === "CONC_M25"),
   );
   const line = data.lines[idx];
-  const item = data.baseline.items.find((i) => i.id === idx) ?? data.baseline.items[0];
+  const item =
+    data.baseline.items.find((i) => i.id === idx) ?? data.baseline.items[0];
   const ggbs = data.swaps.find((s) => s.code === "M25_GGBS") ?? data.swaps[0];
   return [
     {
@@ -47,7 +48,8 @@ function steps(data: SampleShowcase): PipelineStep[] {
           <br />
           {line.material}
           <br />
-          confidence <span className="text-ink">{Math.round(line.confidence * 100)}%</span>
+          confidence{" "}
+          <span className="text-ink">{Math.round(line.confidence * 100)}%</span>
         </>
       ),
     },
@@ -60,10 +62,12 @@ function steps(data: SampleShowcase): PipelineStep[] {
           <br />
           factor declared per {unitLabel(item.declared_unit ?? "")}:{" "}
           <span className="text-ink">
-            {formatQty(item.declared_quantity)} {unitLabel(item.declared_unit ?? "")}
+            {formatQty(item.declared_quantity)}{" "}
+            {unitLabel(item.declared_unit ?? "")}
           </span>
           <br />
-          mass for transport <span className="text-ink">{kg(item.mass_kg)} kg</span>
+          mass for transport{" "}
+          <span className="text-ink">{kg(item.mass_kg)} kg</span>
         </>
       ),
     },
@@ -74,7 +78,8 @@ function steps(data: SampleShowcase): PipelineStep[] {
         <>
           A1–A3 <span className="text-ink">{kg(item.a1a3)}</span> kgCO₂e
           <br />
-          A4 <span className="text-ink">{kg(item.a4)}</span> ({formatQty(item.a4_distance_km)} km)
+          A4 <span className="text-ink">{kg(item.a4)}</span> (
+          {formatQty(item.a4_distance_km)} km)
           <br />
           A5 wastage <span className="text-ink">{kg(item.a5w)}</span>
           <br />
@@ -90,9 +95,13 @@ function steps(data: SampleShowcase): PipelineStep[] {
           {ggbs.from_material}
           <br />→ {ggbs.to_material}
           <br />
-          saves <span className="text-saved">{tonnes(ggbs.saved_kgco2e)} t</span>, cost{" "}
+          saves{" "}
+          <span className="text-saved">{tonnes(ggbs.saved_kgco2e)} t</span>,
+          cost{" "}
           <span className="text-ink">
-            {ggbs.cost_delta_inr === null ? "no rate" : formatRupees(ggbs.cost_delta_inr)}
+            {ggbs.cost_delta_inr === null
+              ? "no rate"
+              : formatRupees(ggbs.cost_delta_inr)}
           </span>
         </>
       ) : (
@@ -120,15 +129,19 @@ export default async function Home() {
 
   return (
     <div className="space-y-24 pb-8">
-      <section aria-labelledby="hero" className="grid items-start gap-12 pt-4 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:pt-10">
+      <section
+        aria-labelledby="hero"
+        className="grid items-start gap-12 pt-4 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:pt-10"
+      >
         <div className="max-w-2xl">
           <h1 id="hero" className="text-display text-ink">
             Find the carbon in your BOQ, and the swaps that cut it.
           </h1>
           <p className="mt-6 max-w-xl text-lg text-ink-2">
-            Upload the bill of quantities you already priced. CarbonBOQ matches every line to a
-            sourced emission factor, reports EN 15978 A1–A5 embodied carbon by element and stage,
-            and prices each lower-carbon swap in rupees.
+            Upload the bill of quantities you already priced. CarbonBOQ matches
+            every line to a sourced emission factor, reports EN 15978 A1–A5
+            embodied carbon by element and stage, and prices each lower-carbon
+            swap in rupees.
           </p>
           <div className="mt-8 flex flex-wrap items-start gap-3">
             <Link href="/app" className="btn btn-primary px-5 py-2.5 text-base">
@@ -141,8 +154,8 @@ export default async function Home() {
             />
           </div>
           <p className="mt-4 text-sm text-ink-3">
-            Excel, CSV or text PDF. No account, no API key. M25, Fe500D, AAC, 1,25,000 and cft all
-            read as written.
+            Excel, CSV or text PDF. No account, no API key. M25, Fe500D, AAC,
+            1,25,000 and cft all read as written.
           </p>
         </div>
 
@@ -161,8 +174,9 @@ export default async function Home() {
               Two swaps on the same building
             </h2>
             <p className="mt-3 text-ink-2">
-              The sample&apos;s M25 concrete moved to 50% GGBS and its clay brick walls to AAC
-              blocks, calculated live through the same A1–A5 engine. Nothing else changes.
+              The sample&apos;s M25 concrete moved to 50% GGBS and its clay
+              brick walls to AAC blocks, calculated live through the same A1–A5
+              engine. Nothing else changes.
             </p>
           </header>
           <BeforeAfter data={data} />
@@ -177,8 +191,8 @@ export default async function Home() {
               What happens to one line of the BOQ
             </h2>
             <p className="mt-3 text-ink-2">
-              Followed through all six steps: the first M25 line of the sample, with the
-              numbers the server produced for it just now.
+              Followed through all six steps: the first M25 line of the sample,
+              with the numbers the server produced for it just now.
             </p>
           </header>
           <Pipeline steps={steps(data)} />
@@ -197,16 +211,18 @@ export default async function Home() {
             <h3 className="text-xl">Sources, each with a status</h3>
             <ul className="mt-3 space-y-3 text-ink-2">
               <li>
-                <span className="text-ink">ICE database v3.0</span> for most material factors,
-                with concrete grades derived from an assumed mix design.
+                <span className="text-ink">ICE database v3.0</span> for most
+                material factors, with concrete grades derived from an assumed
+                mix design.
               </li>
               <li>
-                <span className="text-ink">CEA CO₂ baseline database</span> for Indian grid
-                electricity in A5 site energy.
+                <span className="text-ink">CEA CO₂ baseline database</span> for
+                Indian grid electricity in A5 site energy.
               </li>
               <li>
-                <span className="text-ink">EN 15978 and EN 15804</span> for the module boundaries
-                and the A1–A5 method; RICS whole-life carbon for the wastage factor.
+                <span className="text-ink">EN 15978 and EN 15804</span> for the
+                module boundaries and the A1–A5 method; RICS whole-life carbon
+                for the wastage factor.
               </li>
             </ul>
             {data && (
@@ -218,8 +234,9 @@ export default async function Home() {
                     suffix="%"
                   />
                 </span>{" "}
-                of the total rests on factors marked <em>verify</em>: recalled, derived or
-                non-Indian proxies. The dashboard and the PDF state this share for every BOQ.
+                of the total rests on factors marked <em>verify</em>: recalled,
+                derived or non-Indian proxies. The dashboard and the PDF state
+                this share for every BOQ.
               </p>
             )}
             <p className="mt-5">
@@ -230,19 +247,27 @@ export default async function Home() {
             <h3 className="text-xl">What it does not do</h3>
             <ul className="mt-3 space-y-3 text-ink-2">
               <li>Stages B (use), C (end of life) and D are not calculated.</li>
-              <li>MEP services and lump-sum lines without quantities are left out, and listed.</li>
-              <li>It is not a compliant whole-building LCA for LEED; it is a fast first estimate.</li>
+              <li>
+                MEP services and lump-sum lines without quantities are left out,
+                and listed.
+              </li>
+              <li>
+                It is not a compliant whole-building LCA for LEED; it is a fast
+                first estimate.
+              </li>
               <li>Cost rates are indicative, not CPWD DSR or a quote.</li>
               <li>Scanned PDFs need OCR first.</li>
             </ul>
             {data && (
               <p className="mt-5 text-sm text-ink-3">
                 Sample coverage: {data.baseline.coverage.calculated} of{" "}
-                {data.baseline.coverage.items} lines calculated, {data.baseline.coverage.out_of_scope}{" "}
-                out of scope, {data.baseline.coverage.unmatched} not matched (
+                {data.baseline.coverage.items} lines calculated,{" "}
+                {data.baseline.coverage.out_of_scope} out of scope,{" "}
+                {data.baseline.coverage.unmatched} not matched (
                 {formatPct(
                   data.baseline.coverage.items
-                    ? data.baseline.coverage.calculated / data.baseline.coverage.items
+                    ? data.baseline.coverage.calculated /
+                        data.baseline.coverage.items
                     : 0,
                   0,
                 )}{" "}

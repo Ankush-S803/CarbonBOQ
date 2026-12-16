@@ -2,7 +2,11 @@
 
 export function LoadingNote({ label }: { label: string }) {
   return (
-    <div role="status" aria-live="polite" className="flex items-center gap-3 py-8 text-ink-2">
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex items-center gap-3 py-8 text-ink-2"
+    >
       <span
         aria-hidden
         className="inline-block h-3 w-3 animate-pulse rounded-full bg-accent"
@@ -30,7 +34,13 @@ export function ErrorNote({
   );
 }
 
-export function EmptyNote({ title, children }: { title: string; children?: React.ReactNode }) {
+export function EmptyNote({
+  title,
+  children,
+}: {
+  title: string;
+  children?: React.ReactNode;
+}) {
   return (
     <div className="border border-dashed border-rule px-4 py-6 text-center">
       <p className="font-semibold text-ink-2">{title}</p>

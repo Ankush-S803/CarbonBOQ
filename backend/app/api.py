@@ -15,6 +15,15 @@ from app.models import ActivityFactor, CategoryDefault, CostRate, EmissionFactor
 from app.parser import ParseError
 from app.reference import load_reference
 from app.report import SCHEMES
+from app.scenarios import (
+    apply_saved,
+    delete_saved,
+    export_csv,
+    export_xlsx,
+    list_saved,
+    save_current,
+    scenario_breakdown,
+)
 from app.schemas import (
     FactorOut,
     LineItemOut,
@@ -24,6 +33,9 @@ from app.schemas import (
     ProjectPatch,
     ReferenceOut,
     SampleShowcase,
+    SavedScenarioIn,
+    SavedScenarioOut,
+    ScenarioBreakdown,
     SwapRequest,
 )
 from app.services import (
@@ -278,6 +290,87 @@ def report(project_id: str, db: DB, scheme: str = "IGBC") -> Response:
         pdf,
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="carbonboq_{safe}_{scheme}.pdf"'},
+    )
+
+
+def _project(db: Session, project_id: str) -> Any:
+    try:
+        return get_project(db, project_id)
+    except NotFound as exc:
+        raise _404(exc) from exc
+
+
+def _filename(name: str) -> str:
+    return "".join(c if c.isalnum() else "_" for c in name.lower())[:60] or "project"
+
+
+def _attachment(name: str, ext: str) -> dict[str, str]:
+    return {"Content-Disposition": f'attachment; filename="carbonboq_{_filename(name)}.{ext}"'}
+
+
+@router.get("/projects/{project_id}/scenario/steps", response_model=ScenarioBreakdown)
+def scenario_steps(project_id: str, db: DB) -> ScenarioBreakdown:
+    """The applied scenario with each swap's step; the steps add up to the saving."""
+    return scenario_breakdown(db, _project(db, project_id))
+
+
+@router.get("/projects/{project_id}/scenarios", response_model=list[SavedScenarioOut])
+def saved_scenarios(project_id: str, db: DB) -> list[SavedScenarioOut]:
+    return list_saved(db, _project(db, project_id))
+
+
+@router.post("/projects/{project_id}/scenarios", response_model=SavedScenarioOut, status_code=201)
+def save_scenario(project_id: str, body: SavedScenarioIn, db: DB) -> SavedScenarioOut:
+    """Save the swaps applied now under a name (up to three per project)."""
+    project = _project(db, project_id)
+    try:
+        return save_current(db, project, body.name)
+    except OverflowError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post(
+    "/projects/{project_id}/scenarios/{scenario_id}/apply", response_model=SavedScenarioOut
+)
+def apply_scenario(project_id: str, scenario_id: int, db: DB) -> SavedScenarioOut:
+    project = _project(db, project_id)
+    try:
+        return apply_saved(db, project, scenario_id)
+    except NotFound as exc:
+        raise _404(exc) from exc
+
+
+@router.delete("/projects/{project_id}/scenarios/{scenario_id}", status_code=204)
+def remove_scenario(project_id: str, scenario_id: int, db: DB) -> Response:
+    project = _project(db, project_id)
+    try:
+        delete_saved(db, project, scenario_id)
+    except NotFound as exc:
+        raise _404(exc) from exc
+    return Response(status_code=204)
+
+
+@router.get("/projects/{project_id}/export.csv")
+def export_lines_csv(project_id: str, db: DB) -> Response:
+    """Line results and the scenario summary as CSV (UTF-8 with BOM, opens in Excel)."""
+    project = _project(db, project_id)
+    return Response(
+        export_csv(db, project),
+        media_type="text/csv; charset=utf-8",
+        headers=_attachment(project.name, "csv"),
+    )
+
+
+@router.get("/projects/{project_id}/export.xlsx")
+def export_lines_xlsx(project_id: str, db: DB) -> Response:
+    """Line results and the scenario summary as an Excel workbook (two sheets)."""
+    project = _project(db, project_id)
+    return Response(
+        export_xlsx(db, project),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers=_attachment(project.name, "xlsx"),
     )
 
 
