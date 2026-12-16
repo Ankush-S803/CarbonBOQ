@@ -113,7 +113,8 @@ Notes:
   under **Environment**. Keys come from Google AI Studio. By default the newest stable
   Gemini flash model the key can use is chosen (a busy one falls back to the newest
   flash-lite); `GEMINI_MODEL` names a model instead. Without a key, the AI panels say they are off and
-  everything else works the same.
+  everything else works the same. A free-tier key has a small daily request limit; once it
+  is used up the AI panels say so until Google resets it.
 - The backend reads the database URL Render provides; `postgres://` and `postgresql://`
   URLs are switched to the psycopg driver automatically.
 - Free web services sleep after about 15 minutes without traffic. The first visit after a

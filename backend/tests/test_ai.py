@@ -83,6 +83,19 @@ def test_both_busy_says_gemini_is_busy() -> None:
     assert len(calls) == 2
 
 
+def test_used_up_quota_says_so_instead_of_busy() -> None:
+    quota = {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED",
+                       "message": "You exceeded your current quota"}}  # fmt: skip
+
+    def gen(m: str, n: int) -> httpx.Response:
+        return httpx.Response(429, json=quota) if n == 1 else httpx.Response(503)
+
+    g, calls = client(gen)
+    with pytest.raises(AIError, match="daily limit"):
+        g.generate_json("p", SCHEMA)
+    assert len(calls) == 2
+
+
 def test_bad_request_steps_down_the_thinking_levels_then_is_reported() -> None:
     g, calls = client(lambda m, n: httpx.Response(400, json={"error": {"message": "bad"}}))
     with pytest.raises(AIError, match="HTTP 400"):
