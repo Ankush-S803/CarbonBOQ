@@ -4,6 +4,11 @@ const WEB_PORT = 3100;
 const API_PORT = 8000; // the production build rewrites /api to 127.0.0.1:8000
 // BASE_URL=https://… runs the suite against a deployed site instead of local servers.
 const REMOTE = process.env.BASE_URL;
+// Behind a corporate or CI proxy, send the test runner's own requests through it too
+// (the browser may pick it up by itself; page.request does not).
+const PROXY = REMOTE
+  ? (process.env.HTTPS_PROXY ?? process.env.https_proxy)
+  : undefined;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -18,6 +23,7 @@ export default defineConfig({
     baseURL: REMOTE ?? `http://127.0.0.1:${WEB_PORT}`,
     trace: "off",
     acceptDownloads: true,
+    ...(PROXY ? { proxy: { server: PROXY } } : {}),
   },
   projects: [
     {
