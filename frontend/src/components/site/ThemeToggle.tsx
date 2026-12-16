@@ -49,9 +49,17 @@ function snapshot(): ThemeChoice {
 export const THEME_SCRIPT = `try{var t=localStorage.getItem("${KEY}");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}`;
 
 export function ThemeToggle() {
-  const choice = useSyncExternalStore(subscribe, snapshot, () => "system" as ThemeChoice);
+  const choice = useSyncExternalStore(
+    subscribe,
+    snapshot,
+    () => "system" as ThemeChoice,
+  );
   return (
-    <div role="radiogroup" aria-label="Colour theme" className="flex rounded-[3px] border border-rule p-0.5">
+    <div
+      role="radiogroup"
+      aria-label="Colour theme"
+      className="flex rounded-[3px] border border-rule p-0.5"
+    >
       {CHOICES.map((c) => (
         <button
           key={c.key}

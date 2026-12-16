@@ -1,4 +1,10 @@
-import { formatCarbon, formatPct, formatQty, formatRupees, tonnes } from "@/lib/format";
+import {
+  formatCarbon,
+  formatPct,
+  formatQty,
+  formatRupees,
+  tonnes,
+} from "@/lib/format";
 
 describe("format helpers", () => {
   it("shows kg below 10 t and tonnes above", () => {

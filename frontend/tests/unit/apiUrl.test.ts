@@ -14,6 +14,8 @@ describe("apiBaseUrl", () => {
     );
   });
   it("adds https to a bare host", () => {
-    expect(apiBaseUrl("carbonboq-api.onrender.com")).toBe("https://carbonboq-api.onrender.com");
+    expect(apiBaseUrl("carbonboq-api.onrender.com")).toBe(
+      "https://carbonboq-api.onrender.com",
+    );
   });
 });

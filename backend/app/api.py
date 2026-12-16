@@ -10,18 +10,32 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db import get_session
 from app.elements import ELEMENTS
-from app.engine import Assumptions, EngineItem, ProjectResult, calculate_project
+from app.engine import Assumptions, ProjectResult, calculate_project
 from app.models import ActivityFactor, CategoryDefault, CostRate, EmissionFactor, SwapOption
-from app.parser import ParseError, parse_boq
+from app.parser import ParseError
 from app.reference import load_reference
 from app.report import SCHEMES
+from app.scenarios import (
+    apply_saved,
+    delete_saved,
+    export_csv,
+    export_xlsx,
+    list_saved,
+    save_current,
+    scenario_breakdown,
+)
 from app.schemas import (
     FactorOut,
     LineItemOut,
     LineItemPatch,
     MaterialOut,
     ProjectOut,
+    ProjectPatch,
     ReferenceOut,
+    SampleShowcase,
+    SavedScenarioIn,
+    SavedScenarioOut,
+    ScenarioBreakdown,
     SwapRequest,
 )
 from app.services import (
@@ -30,7 +44,6 @@ from app.services import (
     compute_results,
     create_project,
     get_item,
-    get_matcher,
     get_project,
     item_out,
     list_samples,
@@ -39,7 +52,10 @@ from app.services import (
     project_report,
     project_scenario,
     project_swaps,
+    rename_project,
     sample_bytes,
+    sample_engine_items,
+    sample_showcase,
     set_swap,
     update_item,
 )
@@ -123,13 +139,28 @@ def sample_result(db: DB, name: str = "three_storey_building.xlsx") -> ProjectRe
     if name not in list_samples():
         raise HTTPException(status_code=404, detail="Sample not found.")
     ref = load_reference(db)
-    matcher = get_matcher(ref.materials)
-    items = []
-    for n, p in enumerate(parse_boq(name, sample_bytes(name)).items):
-        m = matcher.match(p.description, p.unit, p.thickness_m)
-        items.append(EngineItem(n, p.description, p.element, p.quantity, p.unit, m.code,
-                                p.thickness_m, m.confidence))  # fmt: skip
+    items, _ = sample_engine_items(ref, name)
     return calculate_project(items, ref.materials, ref.defaults, ref.activity)
+
+
+DEMO_SWAPS = "M25_GGBS,BRICK_AAC"
+
+
+@router.get("/sample-scenario", response_model=SampleShowcase)
+def sample_scenario(
+    db: DB, name: str = "three_storey_building.xlsx", swaps: str = DEMO_SWAPS
+) -> dict[str, object]:
+    """Sample baseline against the named swaps (comma-separated codes), calculated live.
+
+    Read-only: nothing is stored. Defaults to the demo pair, M25 to 50% GGBS and clay
+    brick to AAC block, on the three-storey sample."""
+    if name not in list_samples():
+        raise HTTPException(status_code=404, detail="Sample not found.")
+    codes = [c.strip() for c in swaps.split(",") if c.strip()]
+    try:
+        return sample_showcase(db, name, codes)
+    except NotFound as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.post("/projects", response_model=ProjectOut, status_code=201)
@@ -154,6 +185,17 @@ def read_project(project_id: str, db: DB) -> ProjectOut:
         return project_out(get_project(db, project_id), load_reference(db))
     except NotFound as exc:
         raise _404(exc) from exc
+
+
+@router.patch("/projects/{project_id}", response_model=ProjectOut)
+def patch_project(project_id: str, body: ProjectPatch, db: DB) -> ProjectOut:
+    try:
+        project = rename_project(db, get_project(db, project_id), body.name)
+    except NotFound as exc:
+        raise _404(exc) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return project_out(project, load_reference(db))
 
 
 @router.patch("/projects/{project_id}/items/{item_id}", response_model=LineItemOut)
@@ -243,11 +285,92 @@ def report(project_id: str, db: DB, scheme: str = "IGBC") -> Response:
     except NotFound as exc:
         raise _404(exc) from exc
     pdf = project_report(db, project, scheme)
-    safe = "".join(c if c.isalnum() else "_" for c in project.name)[:60] or "project"
+    safe = "".join(c if c.isalnum() else "_" for c in project.name.lower())[:60] or "project"
     return Response(
         pdf,
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="carbonboq_{safe}_{scheme}.pdf"'},
+    )
+
+
+def _project(db: Session, project_id: str) -> Any:
+    try:
+        return get_project(db, project_id)
+    except NotFound as exc:
+        raise _404(exc) from exc
+
+
+def _filename(name: str) -> str:
+    return "".join(c if c.isalnum() else "_" for c in name.lower())[:60] or "project"
+
+
+def _attachment(name: str, ext: str) -> dict[str, str]:
+    return {"Content-Disposition": f'attachment; filename="carbonboq_{_filename(name)}.{ext}"'}
+
+
+@router.get("/projects/{project_id}/scenario/steps", response_model=ScenarioBreakdown)
+def scenario_steps(project_id: str, db: DB) -> ScenarioBreakdown:
+    """The applied scenario with each swap's step; the steps add up to the saving."""
+    return scenario_breakdown(db, _project(db, project_id))
+
+
+@router.get("/projects/{project_id}/scenarios", response_model=list[SavedScenarioOut])
+def saved_scenarios(project_id: str, db: DB) -> list[SavedScenarioOut]:
+    return list_saved(db, _project(db, project_id))
+
+
+@router.post("/projects/{project_id}/scenarios", response_model=SavedScenarioOut, status_code=201)
+def save_scenario(project_id: str, body: SavedScenarioIn, db: DB) -> SavedScenarioOut:
+    """Save the swaps applied now under a name (up to three per project)."""
+    project = _project(db, project_id)
+    try:
+        return save_current(db, project, body.name)
+    except OverflowError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post(
+    "/projects/{project_id}/scenarios/{scenario_id}/apply", response_model=SavedScenarioOut
+)
+def apply_scenario(project_id: str, scenario_id: int, db: DB) -> SavedScenarioOut:
+    project = _project(db, project_id)
+    try:
+        return apply_saved(db, project, scenario_id)
+    except NotFound as exc:
+        raise _404(exc) from exc
+
+
+@router.delete("/projects/{project_id}/scenarios/{scenario_id}", status_code=204)
+def remove_scenario(project_id: str, scenario_id: int, db: DB) -> Response:
+    project = _project(db, project_id)
+    try:
+        delete_saved(db, project, scenario_id)
+    except NotFound as exc:
+        raise _404(exc) from exc
+    return Response(status_code=204)
+
+
+@router.get("/projects/{project_id}/export.csv")
+def export_lines_csv(project_id: str, db: DB) -> Response:
+    """Line results and the scenario summary as CSV (UTF-8 with BOM, opens in Excel)."""
+    project = _project(db, project_id)
+    return Response(
+        export_csv(db, project),
+        media_type="text/csv; charset=utf-8",
+        headers=_attachment(project.name, "csv"),
+    )
+
+
+@router.get("/projects/{project_id}/export.xlsx")
+def export_lines_xlsx(project_id: str, db: DB) -> Response:
+    """Line results and the scenario summary as an Excel workbook (two sheets)."""
+    project = _project(db, project_id)
+    return Response(
+        export_xlsx(db, project),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers=_attachment(project.name, "xlsx"),
     )
 
 

@@ -141,3 +141,18 @@ class LineItem(Base):
     )
 
     project: Mapped[Project] = relationship(back_populates="items")
+
+
+class SavedScenario(Base):
+    """A named set of swaps for a project: which swap, if any, sits on each line."""
+
+    __tablename__ = "saved_scenarios"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(80))
+    # line item id (as a string, JSON keys) -> swap code
+    assignments: Mapped[dict[str, str]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

@@ -34,9 +34,9 @@
   --warn-wash: #f6e7c6;
   --bad: #9b1c1c;
   --bad-wash: #f5d9d5;
-  --font-serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
-  --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-serif: var(--font-source-serif), "Iowan Old Style", Georgia, serif;
+  --font-sans: var(--font-plex-sans), "Segoe UI", system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -99,6 +99,9 @@
 }
 
 @theme inline {
+  /* 12px at the 15px root: the smallest size the interface uses. */
+  --text-xs: 0.8rem;
+  --text-xs--line-height: 1.5;
   --color-paper: var(--paper);
   --color-paper-2: var(--paper-2);
   --color-paper-3: var(--paper-3);
@@ -186,6 +189,36 @@ th.num {
     color: var(--accent-ink);
     text-underline-offset: 2px;
   }
+}
+
+/* A row just changed: a short wash of the accent that fades to the row's own colour. */
+@keyframes row-flash {
+  from {
+    background-color: var(--accent-wash);
+  }
+}
+.row-flash {
+  animation: row-flash 1.4s var(--ease);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.toast-in {
+  animation: toast-in 0.25s var(--ease);
+}
+
+kbd {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  border: 1px solid var(--rule-strong);
+  border-bottom-width: 2px;
+  border-radius: 2px;
+  padding: 0 0.3em;
+  color: var(--ink-2);
 }
 
 /* Workbook-style ledger tables */
@@ -337,13 +370,12 @@ table.ledger tbody tr:hover {
   }
 }
 
+/* Movement only: a fade from opacity 0 would hold back the first paint of the headline. */
 @keyframes page-enter {
   from {
-    opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
-    opacity: 1;
     transform: none;
   }
 }

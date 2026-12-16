@@ -30,8 +30,8 @@ export function AssumptionsPanel({
     >
       <h3 className="text-lg">Assumptions</h3>
       <p className="mt-1 text-xs text-ink-3">
-        A4 uses a default road distance per material category; A5 wastage uses a default rate per
-        category (see Methodology). Site energy is set here.
+        A4 uses a default road distance per material category; A5 wastage uses a
+        default rate per category (see Methodology). Site energy is set here.
       </p>
       <fieldset className="mt-3 text-sm">
         <legend className="eyebrow">A5 site energy</legend>
@@ -40,7 +40,9 @@ export function AssumptionsPanel({
             type="radio"
             name="site-method"
             checked={draft.site_energy_method === "percent"}
-            onChange={() => setDraft({ ...draft, site_energy_method: "percent" })}
+            onChange={() =>
+              setDraft({ ...draft, site_energy_method: "percent" })
+            }
           />
           Estimate as
           <input
@@ -49,7 +51,9 @@ export function AssumptionsPanel({
             inputMode="decimal"
             value={+(draft.site_energy_pct * 100).toFixed(2)}
             disabled={draft.site_energy_method !== "percent"}
-            onChange={(e) => setDraft({ ...draft, site_energy_pct: num(e.target.value) / 100 })}
+            onChange={(e) =>
+              setDraft({ ...draft, site_energy_pct: num(e.target.value) / 100 })
+            }
           />
           % of A1–A3
         </label>
@@ -58,7 +62,9 @@ export function AssumptionsPanel({
             type="radio"
             name="site-method"
             checked={draft.site_energy_method === "metered"}
-            onChange={() => setDraft({ ...draft, site_energy_method: "metered" })}
+            onChange={() =>
+              setDraft({ ...draft, site_energy_method: "metered" })
+            }
           />
           Metered or estimated site energy
         </label>
@@ -70,7 +76,12 @@ export function AssumptionsPanel({
               inputMode="decimal"
               value={draft.site_electricity_kwh || ""}
               disabled={draft.site_energy_method !== "metered"}
-              onChange={(e) => setDraft({ ...draft, site_electricity_kwh: num(e.target.value) })}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  site_electricity_kwh: num(e.target.value),
+                })
+              }
             />
           </label>
           <label className="text-xs text-ink-2">
@@ -80,7 +91,9 @@ export function AssumptionsPanel({
               inputMode="decimal"
               value={draft.site_diesel_litres || ""}
               disabled={draft.site_energy_method !== "metered"}
-              onChange={(e) => setDraft({ ...draft, site_diesel_litres: num(e.target.value) })}
+              onChange={(e) =>
+                setDraft({ ...draft, site_diesel_litres: num(e.target.value) })
+              }
             />
           </label>
         </div>
@@ -95,7 +108,8 @@ export function AssumptionsPanel({
           onChange={(e) =>
             setDraft({
               ...draft,
-              built_up_area_m2: e.target.value.trim() === "" ? null : num(e.target.value),
+              built_up_area_m2:
+                e.target.value.trim() === "" ? null : num(e.target.value),
             })
           }
         />

@@ -4,7 +4,9 @@ import type {
   MaterialOption,
   Project,
   ProjectResult,
+  SavedScenario,
   Scenario,
+  ScenarioBreakdown,
   SwapEvaluation,
 } from "./types";
 
@@ -32,7 +34,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     try {
       const body = await res.json();
       if (typeof body.detail === "string") detail = body.detail;
-      else if (Array.isArray(body.detail) && body.detail[0]?.msg) detail = body.detail[0].msg;
+      else if (Array.isArray(body.detail) && body.detail[0]?.msg)
+        detail = body.detail[0].msg;
     } catch {
       /* not JSON */
     }
@@ -55,23 +58,52 @@ export const api = {
     return request("/api/projects", { method: "POST", body: form });
   },
   fromSample: (name: string) =>
-    request<Project>(`/api/samples/${encodeURIComponent(name)}/project`, { method: "POST" }),
+    request<Project>(`/api/samples/${encodeURIComponent(name)}/project`, {
+      method: "POST",
+    }),
   samples: () => request<string[]>("/api/samples"),
   project: (id: string) => request<Project>(`/api/projects/${id}`),
+  renameProject: (id: string, name: string) =>
+    request<Project>(`/api/projects/${id}`, json("PATCH", { name })),
+  deleteProject: (id: string) =>
+    request<void>(`/api/projects/${id}`, { method: "DELETE" }),
   materials: () => request<MaterialOption[]>("/api/materials"),
   patchItem: (pid: string, itemId: number, patch: Record<string, unknown>) =>
-    request<LineItem>(`/api/projects/${pid}/items/${itemId}`, json("PATCH", patch)),
+    request<LineItem>(
+      `/api/projects/${pid}/items/${itemId}`,
+      json("PATCH", patch),
+    ),
   putAssumptions: (pid: string, a: Assumptions) =>
     request<Assumptions>(`/api/projects/${pid}/assumptions`, json("PUT", a)),
   results: (pid: string, baseline = false) =>
-    request<ProjectResult>(`/api/projects/${pid}/results${baseline ? "?baseline=true" : ""}`),
-  swaps: (pid: string) => request<SwapEvaluation[]>(`/api/projects/${pid}/swaps`),
+    request<ProjectResult>(
+      `/api/projects/${pid}/results${baseline ? "?baseline=true" : ""}`,
+    ),
+  swaps: (pid: string) =>
+    request<SwapEvaluation[]>(`/api/projects/${pid}/swaps`),
   scenario: (pid: string) => request<Scenario>(`/api/projects/${pid}/scenario`),
+  steps: (pid: string) =>
+    request<ScenarioBreakdown>(`/api/projects/${pid}/scenario/steps`),
+  savedScenarios: (pid: string) =>
+    request<SavedScenario[]>(`/api/projects/${pid}/scenarios`),
+  saveScenario: (pid: string, name: string) =>
+    request<SavedScenario>(
+      `/api/projects/${pid}/scenarios`,
+      json("POST", { name }),
+    ),
+  applySaved: (pid: string, id: number) =>
+    request<SavedScenario>(`/api/projects/${pid}/scenarios/${id}/apply`, {
+      method: "POST",
+    }),
+  deleteSaved: (pid: string, id: number) =>
+    request<void>(`/api/projects/${pid}/scenarios/${id}`, { method: "DELETE" }),
   applySwap: (pid: string, code: string, itemIds?: number[]) =>
     request<{ applied: number }>(
       `/api/projects/${pid}/swaps`,
       json("POST", { swap_code: code, item_ids: itemIds ?? null }),
     ),
   removeSwap: (pid: string, code: string) =>
-    request<{ removed: number }>(`/api/projects/${pid}/swaps/${code}`, { method: "DELETE" }),
+    request<{ removed: number }>(`/api/projects/${pid}/swaps/${code}`, {
+      method: "DELETE",
+    }),
 };

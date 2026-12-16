@@ -149,3 +149,46 @@ export interface MaterialOption {
   status: FactorStatus;
   source: string;
 }
+
+export interface SampleLine {
+  description: string;
+  quantity: number;
+  unit: string;
+  material_code: string | null;
+  material: string | null;
+  confidence: number;
+}
+
+/** GET /api/sample-scenario: read-only sample baseline against the demo swaps. */
+export interface SampleShowcase {
+  name: string;
+  baseline: ProjectResult;
+  scenario_result: ProjectResult;
+  scenario: Scenario;
+  swaps: SwapEvaluation[];
+  lines: SampleLine[];
+}
+
+/** GET /api/projects/{id}/scenario/steps: each applied swap's step; steps add up. */
+export interface ScenarioStep {
+  code: string;
+  title: string;
+  lines: number;
+  saved_kgco2e: number;
+  cost_delta_inr: number | null;
+}
+
+export interface ScenarioBreakdown {
+  scenario: Scenario;
+  steps: ScenarioStep[];
+}
+
+export interface SavedScenario {
+  id: number;
+  name: string;
+  created_at: string;
+  swaps: string[];
+  lines: number;
+  stale_lines: number;
+  scenario: Scenario;
+}

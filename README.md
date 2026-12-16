@@ -22,6 +22,10 @@ published document is flagged `needs_verification` in the UI, in the PDF and in
 
 ![Swap panel with GGBS concrete and AAC blocks applied](docs/screenshots/swaps.png)
 
+| Methodology: every factor, how it was derived | On a phone, dark theme |
+|---|---|
+| ![Factor table with the GGBS concrete derivation open](docs/screenshots/methodology.png) | ![Results on a 390 px screen in the dark theme](docs/screenshots/phone-dark.png) |
+
 These screenshots come from `scripts/screenshots.cjs`, run against the real app with the
 `samples/three_storey_building.xlsx` BOQ.
 
@@ -107,34 +111,72 @@ Notes:
   so the service restart Render does on save is enough. A bare host without `https://` works.
 - The backend reads the database URL Render provides; `postgres://` and `postgresql://`
   URLs are switched to the psycopg driver automatically.
-- Free web services sleep after a period without traffic. The first visit after a pause
-  shows "Starting the calculation server…" and the page reloads itself when the backend is
-  up (usually under a minute). To avoid the wait, use a paid instance for `carbonboq-api` or
-  have an uptime monitor request `/api/health` every 10 minutes.
+- Free web services sleep after about 15 minutes without traffic. The first visit after a
+  pause shows "Starting the calculation server…" and the page retries by itself when the
+  backend is up (usually under a minute). To keep it awake during a demo or judging
+  window, have a scheduler request the health endpoint every 10 minutes, for example a
+  free cron service (cron-job.org, UptimeRobot) or a crontab line:
+
+  ```cron
+  */10 * * * * curl -fsS https://carbonboq-api.onrender.com/api/health >/dev/null
+  ```
+
+  Ping the frontend too (`https://carbonboq-web.onrender.com/`) if its first load matters.
+  Render's free plan has a monthly limit on running hours, so stop the pings afterwards,
+  or use a paid instance.
 - Render's free PostgreSQL has a time limit; check Render's current free-tier terms, and
   move to a paid database plan to keep data.
 - Uploaded BOQs are stored in the database with no login. Anyone with a project's link
   can open it.
 
+### Redeploy
+
+- **Automatic**: with auto-deploy on (Render's default for Blueprint services), every push
+  to `main` rebuilds the services whose files changed. The backend applies new database
+  migrations (`alembic upgrade head`) each time it starts, before serving.
+- **By hand**: open the service in the Render dashboard, then **Manual Deploy → Deploy
+  latest commit**. Deploy `carbonboq-api` first and wait for it to be live, then
+  `carbonboq-web`, so the frontend never calls an API older than itself.
+- **When `render.yaml` changes** (a new service, plan or environment variable): open the
+  Blueprint in the dashboard and click **Sync** to apply it. Code-only changes do not need
+  a sync.
+- **Check**: `https://carbonboq-api.onrender.com/api/health` returns `{"status":"ok"}`, then
+  run the end-to-end suite against the live site (it creates projects there):
+
+  ```bash
+  cd frontend && BASE_URL=https://carbonboq-web.onrender.com npm run e2e
+  ```
+
 ## Using it
 
-1. **Upload** a BOQ on `/app`, or open one of the three samples in `samples/`.
-2. **Review** the parsed lines. Each row shows its matched material, a confidence score
-   and the reason for the match. Rows below 0.6 confidence, and rows whose unit cannot be
-   converted, are highlighted. Pick a different material or set a thickness to fix them.
+1. **Upload** a BOQ on `/app` (drop it on the sheet or choose a file), or open one of the
+   three samples. Each file is checked for type and size before it is sent, and the
+   reading, matching, conversion and calculation stages are shown as they finish. Recent
+   projects are listed below the upload area (kept in this browser only).
+2. **Review** the parsed lines, grouped by the BOQ's own sections with a subtotal each.
+   Each line shows its matched material, a confidence meter and the reason for the match.
+   Filter to lines that need a check, low-confidence lines, out-of-scope lines or factors
+   still to verify. The material list is searchable (keyboard: ↑/↓ between lines, Enter to
+   open the list, N for the next line to check). After a change, CarbonBOQ offers to apply
+   the same material to similar lines; lines you set yourself are never changed by it.
+   A provisional total follows every change.
 3. **Set assumptions**: transport distances and mode per category, wastage rates, site
    energy (a percentage, or metered kWh and diesel litres), and built-up area for the
    kgCO₂e/m² intensity.
-4. **Results**: totals by stage, a stacked chart by element and stage, the top materials,
-   and a line-by-line table.
-5. **Swaps**: each swap is evaluated on its own against the baseline, keeping function
-   constant (same volume of concrete, same wall area, same mass of steel). Apply any
-   combination to see the scenario.
-6. **Export**: a PDF report section for IGBC, GRIHA or LEED, with methodology,
-   assumptions, sources and limitations.
+4. **Results**: the total by stage, intensity per m² once an area is entered, the share of
+   carbon resting on unverified factors (with a link to those lines), a hotspot map of
+   materials (or a table), and element and stage breakdowns.
+5. **Swaps**: each swap is evaluated against the baseline, keeping function constant (same
+   volume of concrete, same wall area, same mass of steel). Applied swaps are shown as a
+   waterfall from the baseline, by element, and as cost per tonne saved. Save up to three
+   combinations per project and compare them.
+6. **Export**: a PDF report section for IGBC, GRIHA or LEED; the line results with the
+   scenario summary as CSV or Excel; or a read-only share link (`/p/{project id}`) with a
+   preview image for chat apps.
 
-`/methodology` documents every formula and lists every factor in use, with its source and
-status.
+`/methodology` documents every formula and has a searchable, sortable table of every
+factor in use, with its source, its status, how it was derived (the mix arithmetic for
+concrete and mortar) and a citation to copy.
 
 ## Architecture
 

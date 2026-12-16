@@ -49,7 +49,7 @@ def test_report_pdf_contains_the_calculated_figures(client: TestClient) -> None:
     assert "carbonboq_three_storey_building_GRIHA.pdf" in r.headers["content-disposition"]
     assert r.content.startswith(b"%PDF")
     text = _text(r.content)
-    assert "Embodied carbon assessment: three storey building" in text
+    assert "Embodied carbon assessment: Three-storey building" in text
     assert "GRIHA" in text
     assert f"{res['total_kgco2e'] / 1000:,.1f}" in text  # headline total, with swaps
     assert f"{sc['saved_kgco2e'] / 1000:,.1f} t" in text  # scenario saving

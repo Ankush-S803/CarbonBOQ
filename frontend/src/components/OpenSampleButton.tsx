@@ -5,7 +5,15 @@ import { useState } from "react";
 
 import { api } from "@/lib/api";
 
-export function OpenSampleButton({ name, label }: { name: string; label: string }) {
+export function OpenSampleButton({
+  name,
+  label,
+  className = "btn btn-primary",
+}: {
+  name: string;
+  label: string;
+  className?: string;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -13,7 +21,7 @@ export function OpenSampleButton({ name, label }: { name: string; label: string 
     <span className="inline-flex flex-col">
       <button
         type="button"
-        className="btn btn-primary"
+        className={className}
         disabled={busy}
         onClick={async () => {
           setBusy(true);
@@ -21,7 +29,9 @@ export function OpenSampleButton({ name, label }: { name: string; label: string 
             const p = await api.fromSample(name);
             router.push(`/app?project=${p.id}&step=review`);
           } catch (e) {
-            setError(e instanceof Error ? e.message : "Could not open the sample.");
+            setError(
+              e instanceof Error ? e.message : "Could not open the sample.",
+            );
             setBusy(false);
           }
         }}

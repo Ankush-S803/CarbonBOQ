@@ -10,7 +10,7 @@ const SAMPLES = path.join(__dirname, "../samples");
 
 (async () => {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, reducedMotion: "reduce" });
   await page.goto(`${BASE}/`);
   await page.getByTestId("total-tonnes").waitFor();
   await page.screenshot({ path: `${OUT}/landing.png` });
@@ -28,6 +28,7 @@ const SAMPLES = path.join(__dirname, "../samples");
   await page.screenshot({ path: `${OUT}/results.png` });
 
   await page.getByTestId("swap-M25_GGBS").click();
+  await page.getByTestId("swap-M25_GGBS").waitFor();
   await page.getByTestId("scenario-summary").waitFor();
   await page.getByTestId("swap-BRICK_AAC").click();
   await page.waitForFunction(() =>
@@ -38,6 +39,24 @@ const SAMPLES = path.join(__dirname, "../samples");
     window.scrollBy(0, -16);
   });
   await page.screenshot({ path: `${OUT}/swaps.png` });
+
+  await page.goto(`${BASE}/methodology`);
+  await page.getByRole("button", { name: "How derived: Ready-mix concrete M25, 50% GGBS" }).click();
+  await page.evaluate(() => {
+    document.querySelector("[data-factor=CONC_M25_GGBS50]")?.scrollIntoView({ block: "center" });
+  });
+  await page.screenshot({ path: `${OUT}/methodology.png` });
+
+  // Phone, dark theme: the results of the same project.
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, reducedMotion: "reduce" });
+  await phone.addInitScript(() => localStorage.setItem("carbonboq-theme", "dark"));
+  await phone.goto(`${BASE}/app`);
+  await phone.getByRole("button", { name: "Open sample: Three-storey building" }).click();
+  await phone.getByTestId("review-cards").waitFor();
+  await phone.getByRole("button", { name: /Calculate/ }).click();
+  await phone.getByTestId("total-tonnes").waitFor();
+  await phone.waitForTimeout(1500);
+  await phone.screenshot({ path: `${OUT}/phone-dark.png` });
   await browser.close();
   console.log("screenshots written to", OUT);
 })();

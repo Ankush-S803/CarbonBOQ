@@ -14,12 +14,26 @@ export const runtime = "nodejs";
 const WAKE_DEADLINE_MS = 90_000;
 const RETRY_EVERY_MS = 2_500;
 // Hop-by-hop or recomputed headers that must not be copied across the proxy.
-const DROP_REQUEST = new Set(["host", "connection", "content-length", "transfer-encoding", "accept-encoding"]);
-const DROP_RESPONSE = new Set(["content-encoding", "content-length", "transfer-encoding", "connection"]);
+const DROP_REQUEST = new Set([
+  "host",
+  "connection",
+  "content-length",
+  "transfer-encoding",
+  "accept-encoding",
+]);
+const DROP_RESPONSE = new Set([
+  "content-encoding",
+  "content-length",
+  "transfer-encoding",
+  "connection",
+]);
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function forward(req: Request, ctx: { params: Promise<{ path: string[] }> }): Promise<Response> {
+async function forward(
+  req: Request,
+  ctx: { params: Promise<{ path: string[] }> },
+): Promise<Response> {
   const { path } = await ctx.params;
   const base = apiBaseUrl(process.env.CARBONBOQ_API_URL);
   const target = `${base}/api/${path.map(encodeURIComponent).join("/")}${new URL(req.url).search}`;
@@ -29,7 +43,10 @@ async function forward(req: Request, ctx: { params: Promise<{ path: string[] }> 
     if (!DROP_REQUEST.has(key.toLowerCase())) headers.set(key, value);
   });
   // Buffer the body (uploads are capped at a few MB) so a retry can resend it.
-  const body = req.method === "GET" || req.method === "HEAD" ? undefined : await req.arrayBuffer();
+  const body =
+    req.method === "GET" || req.method === "HEAD"
+      ? undefined
+      : await req.arrayBuffer();
 
   const started = Date.now();
   let lastError = "";
@@ -44,7 +61,10 @@ async function forward(req: Request, ctx: { params: Promise<{ path: string[] }> 
         signal: AbortSignal.timeout(WAKE_DEADLINE_MS),
       });
       // Render answers 502/503 while a sleeping service starts: wait and try again.
-      if ((res.status === 502 || res.status === 503) && Date.now() - started < WAKE_DEADLINE_MS - RETRY_EVERY_MS) {
+      if (
+        (res.status === 502 || res.status === 503) &&
+        Date.now() - started < WAKE_DEADLINE_MS - RETRY_EVERY_MS
+      ) {
         lastError = `backend answered ${res.status}`;
         await sleep(RETRY_EVERY_MS);
         continue;
