@@ -7,7 +7,9 @@ assist endpoints answer 503; nothing is ever made up in its place.
 from __future__ import annotations
 
 import json
+import logging
 import re
+import time
 from typing import Any, Protocol
 
 import httpx
@@ -22,64 +24,99 @@ class AIError(Exception):
 
 
 class GeminiClient(Protocol):
-    model: str
+    @property
+    def model(self) -> str: ...
 
     def generate_json(self, prompt: str, schema: dict[str, Any]) -> Any: ...
 
 
-# Answers that mean "try again shortly", not "your request is wrong".
-BUSY = {429, 500, 502, 503, 504}
-LITE = "gemini-2.5-flash-lite"
+# Answers that mean "try this model again later": busy, slow, or not offered to this key.
+RETRY_ELSEWHERE = {404, 429, 500, 502, 503, 504}
+DEFAULT_MODEL = "gemini-2.5-flash"
+log = logging.getLogger("carbonboq.ai")
+
+# Model names this key can call, cached per process for an hour: (fetched at, names).
+_MODELS: dict[str, tuple[float, list[str]]] = {}
+
+
+def _newest(names: list[str], suffix: str) -> str | None:
+    """Newest stable model named like gemini-3-flash (suffix "flash") or ...-flash-lite."""
+    pattern = re.compile(rf"gemini-(\d+(?:\.\d+)?)-{suffix}")
+    found = [(float(m.group(1)), n) for n in names if (m := pattern.fullmatch(n))]
+    return max(found)[1] if found else None
 
 
 class HttpGemini:
     """generateContent with a JSON schema. Thinking is off: these are short, structured tasks.
 
-    A busy model (429/5xx) or a timeout gets one more try on the lighter flash model, so a
-    request takes at most two timeouts, inside the frontend proxy's deadline.
+    The model is the one configured (GEMINI_MODEL) if this key offers it, otherwise the
+    newest stable flash model the key offers. A busy, slow or missing model gets one more
+    try on the newest flash-lite model, so a request takes at most two timeouts, inside
+    the frontend proxy's deadline.
     """
 
     def __init__(
         self,
         api_key: str,
-        model: str,
+        model: str = "",
         timeout: float = 30.0,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
         self._key = api_key
-        self.model = model
+        self._wanted = model
+        self._chosen: tuple[str, str | None] | None = None
         self._http = httpx.Client(
             timeout=timeout, transport=transport, headers={"x-goog-api-key": api_key}
         )
 
-    def _post(self, model: str, body: dict[str, Any]) -> httpx.Response:
-        return self._http.post(f"{API}/models/{model}:generateContent", json=body)
-
-    def _fallback_model(self) -> str | None:
-        """If the configured model was retired, use the newest stable "flash" model offered."""
-        r = self._http.get(f"{API}/models", params={"pageSize": 200})
+    def _names(self) -> list[str]:
+        cached = _MODELS.get("names")
+        if cached and time.monotonic() - cached[0] < 3600:
+            return cached[1]
+        try:
+            r = self._http.get(f"{API}/models", params={"pageSize": 1000})
+        except httpx.HTTPError as exc:
+            log.warning("Gemini model list failed: %s", type(exc).__name__)
+            return []
         if r.status_code != 200:
-            return None
+            log.warning("Gemini model list answered HTTP %s", r.status_code)
+            return []
         names = [m["name"].removeprefix("models/") for m in r.json().get("models", [])
                  if "generateContent" in m.get("supportedGenerationMethods", [])]  # fmt: skip
-        stable = [n for n in names if re.fullmatch(r"gemini-\d+(\.\d+)?-flash", n)]
-        key = lambda n: [float(x) for x in re.findall(r"\d+(?:\.\d+)?", n)[:1]]  # noqa: E731
-        return max(stable, key=key) if stable else None
+        _MODELS["names"] = (time.monotonic(), names)
+        return names
+
+    def _models(self) -> tuple[str, str | None]:
+        if self._chosen is None:
+            names = self._names()
+            if self._wanted and (not names or self._wanted in names):
+                primary = self._wanted
+            else:
+                primary = _newest(names, "flash") or self._wanted or DEFAULT_MODEL
+            lite = _newest(names, "flash-lite")
+            self._chosen = (primary, lite if lite != primary else None)
+        return self._chosen
+
+    @property
+    def model(self) -> str:
+        return self._models()[0]
 
     def _attempt(self, model: str, body: dict[str, Any]) -> httpx.Response | None:
-        """The response, or None when the model is busy or too slow."""
+        """The response, or None when this model is busy, too slow or not offered."""
+        if "flash" in model:  # pro models cannot switch thinking off
+            body["generationConfig"]["thinkingConfig"] = {"thinkingBudget": 0}
+        else:
+            body["generationConfig"].pop("thinkingConfig", None)
         try:
-            r = self._post(model, body)
-            if r.status_code == 404 and model == self.model:
-                other = self._fallback_model()
-                if other:
-                    self.model = model = other
-                    r = self._post(other, body)
+            r = self._http.post(f"{API}/models/{model}:generateContent", json=body)
         except httpx.TimeoutException:
+            log.warning("Gemini %s timed out", model)
             return None
         except httpx.HTTPError as exc:
             raise AIError(f"Gemini did not answer ({type(exc).__name__}).") from exc
-        return None if r.status_code in BUSY else r
+        if r.status_code != 200:
+            log.warning("Gemini %s answered HTTP %s: %s", model, r.status_code, r.text[:300])
+        return None if r.status_code in RETRY_ELSEWHERE else r
 
     def generate_json(self, prompt: str, schema: dict[str, Any]) -> Any:
         body: dict[str, Any] = {
@@ -87,13 +124,12 @@ class HttpGemini:
             "generationConfig": {"responseMimeType": "application/json",
                                  "responseSchema": schema, "temperature": 0.2},
         }  # fmt: skip
-        if "flash" in self.model:  # pro models cannot switch thinking off
-            body["generationConfig"]["thinkingConfig"] = {"thinkingBudget": 0}
-        r = self._attempt(self.model, body)
-        if r is None and self.model != LITE:
-            r = self._attempt(LITE, body)
+        primary, lite = self._models()
+        r = self._attempt(primary, body)
+        if r is None and lite:
+            r = self._attempt(lite, body)
             if r is not None:
-                self.model = LITE
+                self._chosen = (lite, None)
         if r is None:
             raise AIError("Gemini is busy right now. Try again in a minute.")
         if r.status_code != 200:

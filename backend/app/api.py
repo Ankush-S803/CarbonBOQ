@@ -394,7 +394,7 @@ def delete_project(project_id: str, db: DB) -> Response:
 
 @router.get("/ai/status", response_model=AIStatus)
 def ai_status(client: AI) -> AIStatus:
-    model = client.model if client else get_settings().gemini_model
+    model = client.model if client else (get_settings().gemini_model or "auto")
     return AIStatus(enabled=client is not None, model=model)
 
 

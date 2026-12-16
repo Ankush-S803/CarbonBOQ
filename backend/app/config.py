@@ -23,7 +23,7 @@ class Settings(BaseSettings):
         "", validation_alias=AliasChoices("CARBONBOQ_GEMINI_API_KEY", "GEMINI_API_KEY")
     )
     gemini_model: str = Field(
-        "gemini-2.5-flash", validation_alias=AliasChoices("CARBONBOQ_GEMINI_MODEL", "GEMINI_MODEL")
+        "", validation_alias=AliasChoices("CARBONBOQ_GEMINI_MODEL", "GEMINI_MODEL")
     )
 
     @field_validator("database_url")
