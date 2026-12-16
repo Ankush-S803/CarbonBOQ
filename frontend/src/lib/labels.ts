@@ -11,14 +11,17 @@ export const ELEMENT_LABELS: Record<string, string> = {
 };
 
 /**
- * Stage colours: categorical, fixed order, validated with the dataviz palette checker
- * against the paper surface (#f5f1e8): lightness band, chroma, CVD and contrast all pass.
+ * Stage colours: categorical, fixed order. Values live in globals.css so that the dark
+ * theme gets its own validated steps; light: #9c4221 / #2b6cb0 / #a8801a on #f5f1e8.
  */
 export const STAGE_COLORS = {
-  a1a3: "#9c4221",
-  a4: "#2b6cb0",
-  a5: "#a8801a",
+  a1a3: "var(--stage-a1a3)",
+  a4: "var(--stage-a4)",
+  a5: "var(--stage-a5)",
 } as const;
+
+/** Reductions only. */
+export const SAVED_COLOR = "var(--saved)";
 
 export const STAGE_NAMES = {
   a1a3: "A1–A3 Product",

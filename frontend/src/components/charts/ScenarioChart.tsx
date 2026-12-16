@@ -51,7 +51,7 @@ export function ScenarioChart({
               <Label value="A1–A5 (tCO₂e)" position="bottom" offset={8} style={AXIS} />
             </XAxis>
             <YAxis type="category" dataKey="name" width={170} tick={AXIS} stroke={AXIS_STROKE} />
-            <Tooltip content={<CarbonTooltip />} cursor={{ fill: "#ece6d8" }} />
+            <Tooltip content={<CarbonTooltip />} cursor={{ fill: "var(--paper-2)" }} />
             <Bar dataKey="baseline" name="Baseline" fill={SERIES_1} barSize={12}
                  radius={[0, 4, 4, 0]} stroke={SURFACE} strokeWidth={1} isAnimationActive={false} />
             <Bar dataKey="swapped" name="With swaps" fill={SERIES_2} barSize={12}

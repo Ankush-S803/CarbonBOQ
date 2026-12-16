@@ -141,7 +141,7 @@ export default async function Methodology() {
       </Section>
 
       <Section id="formulas" title="Formulas">
-        <pre className="overflow-x-auto border border-rule bg-[#fbf9f4] p-4 font-mono text-sm text-ink">
+        <pre className="overflow-x-auto border border-rule bg-sheet p-4 font-mono text-sm text-ink">
 {`A1–A3 = Q_declared × EF
          Q_declared = BOQ quantity converted to the factor's declared unit
 A4    = (mass_kg / 1000) × distance_km × EF_freight          [kgCO₂e/t·km]

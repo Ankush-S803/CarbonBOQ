@@ -4,11 +4,11 @@ import type { TooltipContentProps } from "recharts";
 
 import { tonnes } from "@/lib/format";
 
-export const AXIS_STROKE = "#6b6457";
+export const AXIS_STROKE = "var(--ink-3)";
 /** Tick and axis-label text: text ink, no stroke. */
-export const AXIS = { fill: "#4a453c", fontSize: 12, fontFamily: "var(--font-sans)" };
-export const GRID = "#e2dac8";
-export const SURFACE = "#f5f1e8";
+export const AXIS = { fill: "var(--ink-2)", fontSize: 12, fontFamily: "var(--font-sans)" };
+export const GRID = "var(--paper-3)";
+export const SURFACE = "var(--paper)";
 
 type Payload = { name?: string | number; value?: number | string; color?: string };
 

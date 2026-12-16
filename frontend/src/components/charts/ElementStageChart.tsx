@@ -42,7 +42,7 @@ export function ElementStageChart({ groups }: { groups: GroupTotal[] }) {
             <YAxis type="category" dataKey="name" width={170} tick={AXIS} stroke={AXIS_STROKE}>
               <Label value="Element" angle={-90} position="insideLeft" offset={-2} style={AXIS} />
             </YAxis>
-            <Tooltip content={<CarbonTooltip />} cursor={{ fill: "#ece6d8" }} />
+            <Tooltip content={<CarbonTooltip />} cursor={{ fill: "var(--paper-2)" }} />
             {(["a1a3", "a4", "a5"] as const).map((k, i) => (
               <Bar
                 key={k}
