@@ -204,25 +204,42 @@ def _matches(n: float, facts: list[float]) -> bool:
     return False
 
 
-def explain_results(client: GeminiClient, facts: SummaryFacts) -> str:
-    prompt = (
-        "Write a plain-English summary (90 to 140 words, two short paragraphs, no headings, "
-        "no bullet points) of this embodied-carbon estimate for an Indian building, for a "
-        "client or an IGBC/GRIHA submission note. Say where most carbon sits, what the "
-        "applied swaps change (if any) and that the share resting on unverified factors "
-        "should be checked. Use ONLY the numbers below, exactly as written; do not compute "
-        "new numbers, ranges or percentages, and do not claim certification credits. If "
-        "a number is not listed, describe it in words instead.\n\n" + facts.as_text()
-    )
-    reply = client.generate_json(prompt, SUMMARY_SCHEMA)
+def _summary_text(reply: Any) -> str:
     try:
         text = str(reply["summary"]).strip()
     except (KeyError, TypeError) as exc:
         raise AIError("Gemini's answer was not in the expected form.") from exc
     if not text:
         raise AIError("Gemini returned an empty summary.")
+    return text
+
+
+def explain_results(client: GeminiClient, facts: SummaryFacts) -> str:
+    """A checked summary. A draft with a number not in the facts is sent back once to be
+    rewritten; if the rewrite still has one, nothing is shown."""
+    prompt = (
+        "Write a plain-English summary (90 to 140 words, two short paragraphs, no headings, "
+        "no bullet points) of this embodied-carbon estimate for an Indian building, for a "
+        "client or an IGBC/GRIHA submission note. Say where most carbon sits, what the "
+        "applied swaps change (if any) and that the share resting on unverified factors "
+        "should be checked. Use ONLY the numbers below, copied exactly as written with "
+        "their decimals: do not round them, compute new numbers, ranges or percentages, "
+        "or claim certification credits. If a number is not listed, describe it in words "
+        "instead.\n\n" + facts.as_text()
+    )
     allowed = facts.values()
+    text = _summary_text(client.generate_json(prompt, SUMMARY_SCHEMA))
     stray = [n for n in numbers_in(text) if not _matches(n, allowed)]
+    if stray:
+        retry = (
+            prompt
+            + "\n\nYour previous draft was:\n"
+            + text
+            + f"\n\nIt used {', '.join(f'{n:g}' for n in stray)}, which is not in the facts. "
+            "Rewrite it using only the numbers listed above, exactly as written."
+        )
+        text = _summary_text(client.generate_json(retry, SUMMARY_SCHEMA))
+        stray = [n for n in numbers_in(text) if not _matches(n, allowed)]
     if stray:
         raise AIError("Gemini's summary used a number that is not in the results "
                       f"({stray[0]:g}), so it was not shown.")  # fmt: skip

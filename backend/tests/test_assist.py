@@ -27,9 +27,10 @@ class FakeGemini:
 
     def generate_json(self, prompt: str, schema: dict[str, Any]) -> Any:
         self.prompts.append(prompt)
-        if isinstance(self.reply, Exception):
-            raise self.reply
-        return self.reply
+        reply = self.reply.pop(0) if isinstance(self.reply, list) else self.reply
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
 
 
 def _mat(code: str, name: str) -> Material:
@@ -102,6 +103,15 @@ def test_summary_with_an_invented_number_is_rejected() -> None:
     text = "The building emits 500 t of carbon, 471.3 t in total."
     with pytest.raises(AIError, match="not in the results"):
         explain_results(FakeGemini({"summary": text}), FACTS)
+
+
+def test_summary_with_a_stray_number_is_rewritten_once() -> None:
+    good = "The estimate comes to 471.3 tCO2e, with 49% resting on factors to verify."
+    fake = FakeGemini([{"summary": "About 43% of it is concrete, 471.3 t in all."},
+                       {"summary": good}])  # fmt: skip
+    assert explain_results(fake, FACTS) == good
+    assert len(fake.prompts) == 2
+    assert "43" in fake.prompts[1] and "not in the facts" in fake.prompts[1]
 
 
 def test_numbers_in_reads_indian_grouping_and_ignores_stage_names() -> None:
