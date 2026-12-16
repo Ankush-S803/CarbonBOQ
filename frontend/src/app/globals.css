@@ -6,7 +6,7 @@
  * Tokens. Paper and ink, the three EN 15978 stage colours (A1–A3 terracotta, A4 steel,
  * A5 ochre), and one "saved" green that is used only for reductions.
  * Light is the default; [data-theme="dark"] is the "night drafting table".
- * "system" sets no attribute and follows prefers-color-scheme (block below).
+ * Before the first choice no attribute is set and the device setting applies (block below).
  */
 :root {
   color-scheme: light;

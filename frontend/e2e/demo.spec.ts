@@ -104,8 +104,7 @@ test("demo path: sample to 346.1 tCO₂e, CSV, theme", async ({
   expect(text).toContain('Swaps applied,"BRICK_AAC, M25_GGBS"');
 
   // Theme: dark is applied, survives a reload, and the numbers stay the same.
-  if (isMobile) await page.getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("radio", { name: "Dark" }).click();
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   const bg = await page.evaluate(
     () => getComputedStyle(document.documentElement).backgroundColor,
@@ -118,8 +117,7 @@ test("demo path: sample to 346.1 tCO₂e, CSV, theme", async ({
   // The figure counts up once it is on screen; the reload may restore a lower scroll.
   await page.getByTestId("total-tonnes").scrollIntoViewIfNeeded();
   await expect(page.getByTestId("total-tonnes")).toHaveText("346.1");
-  if (isMobile) await page.getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("radio", { name: "Light" }).click();
+  await page.getByRole("button", { name: "Switch to light theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   expect(
     await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor),
