@@ -15,8 +15,8 @@ export default async function Image({
 }) {
   const { id } = await params;
   const [project, result] = await Promise.all([
-    serverFetch<Project>(`/api/projects/${id}`),
-    serverFetch<ProjectResult>(`/api/projects/${id}/results`),
+    serverFetch<Project>(`/api/projects/${encodeURIComponent(id)}`),
+    serverFetch<ProjectResult>(`/api/projects/${encodeURIComponent(id)}/results`),
   ]);
   const total = result
     ? (result.total_kgco2e / 1000).toLocaleString("en-IN", {

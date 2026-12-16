@@ -15,16 +15,16 @@ type Params = { params: Promise<{ id: string }> };
 
 async function load(id: string) {
   const [project, result, breakdown] = await Promise.all([
-    serverFetch<Project>(`/api/projects/${id}`),
-    serverFetch<ProjectResult>(`/api/projects/${id}/results`),
-    serverFetch<ScenarioBreakdown>(`/api/projects/${id}/scenario/steps`),
+    serverFetch<Project>(`/api/projects/${encodeURIComponent(id)}`),
+    serverFetch<ProjectResult>(`/api/projects/${encodeURIComponent(id)}/results`),
+    serverFetch<ScenarioBreakdown>(`/api/projects/${encodeURIComponent(id)}/scenario/steps`),
   ]);
   return project && result && breakdown ? { project, result, breakdown } : null;
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { id } = await params;
-  const project = await serverFetch<Project>(`/api/projects/${id}`);
+  const project = await serverFetch<Project>(`/api/projects/${encodeURIComponent(id)}`);
   return {
     title: project ? project.name : "Shared result",
     description:

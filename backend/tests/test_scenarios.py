@@ -136,3 +136,10 @@ def test_csv_and_xlsx_exports(client: TestClient) -> None:
     assert wb["Summary"]["A1"].value == "Project"
 
     assert client.get("/api/projects/nope/export.csv").status_code == 404
+
+
+def test_exports_do_not_pass_formulas_through() -> None:
+    from app.scenarios import _safe
+
+    row = ['=HYPERLINK("http://x")', "+1", "@SUM(A1)", "RCC M25", -12.5, None]
+    assert _safe(row) == ['\'=HYPERLINK("http://x")', "'+1", "'@SUM(A1)", "RCC M25", -12.5, None]
