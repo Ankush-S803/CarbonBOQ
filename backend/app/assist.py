@@ -140,6 +140,9 @@ class SummaryFacts:
             v += [t] + ([inr] if inr is not None else [])
         v += [x for x in (self.scenario_t, self.saved_t, self.saved_pct, self.cost_delta_inr,
                           self.intensity_kg_m2) if x is not None]  # fmt: skip
+        # Numbers that are part of the names given ("M25: OPC to 50% GGBS").
+        names = [self.project] + [n for n, _, _ in self.top_elements + self.top_materials]
+        v += [x for name in names + [t for t, _, _ in self.swaps] for x in numbers_in(name)]
         # Counts the text may state ("two swaps", "top three materials").
         v += [float(len(self.swaps)), float(len(self.top_elements)), float(len(self.top_materials))]
         return v
