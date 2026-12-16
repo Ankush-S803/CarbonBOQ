@@ -12,6 +12,8 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 const WAKE_DEADLINE_MS = 90_000;
+// Gemini can be slow under load; the backend stops its AI work at 140 s.
+const AI_DEADLINE_MS = 150_000;
 const RETRY_EVERY_MS = 2_500;
 // Hop-by-hop or recomputed headers that must not be copied across the proxy.
 const DROP_REQUEST = new Set([
@@ -48,6 +50,7 @@ async function forward(
       ? undefined
       : await req.arrayBuffer();
 
+  const deadline = path.includes("ai") ? AI_DEADLINE_MS : WAKE_DEADLINE_MS;
   const started = Date.now();
   let lastError = "";
   while (Date.now() - started < WAKE_DEADLINE_MS) {
@@ -58,7 +61,7 @@ async function forward(
         body,
         redirect: "manual",
         cache: "no-store",
-        signal: AbortSignal.timeout(WAKE_DEADLINE_MS),
+        signal: AbortSignal.timeout(deadline),
       });
       // Render answers 502/503 while a sleeping service starts: wait and try again.
       // The app's own 502/503 (always JSON, such as "Gemini is busy") are answers, not

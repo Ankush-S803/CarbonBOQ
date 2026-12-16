@@ -83,11 +83,11 @@ def test_both_busy_says_gemini_is_busy() -> None:
     assert len(calls) == 2
 
 
-def test_bad_request_is_tried_once_more_without_thinking_then_reported() -> None:
+def test_bad_request_steps_down_the_thinking_levels_then_is_reported() -> None:
     g, calls = client(lambda m, n: httpx.Response(400, json={"error": {"message": "bad"}}))
     with pytest.raises(AIError, match="HTTP 400"):
         g.generate_json("p", SCHEMA)
-    assert len(calls) == 2  # once more without the thinking setting, then give up
+    assert len(calls) == 3  # minimal, low, then no thinking setting; then give up
 
 
 def test_without_a_model_list_it_uses_the_configured_or_default_model() -> None:
@@ -108,17 +108,17 @@ def test_gemini_3_flash_thinks_minimally_and_pro_thinks_low() -> None:
     }
 
 
-def test_a_rejected_thinking_setting_is_dropped_and_retried_on_the_same_model() -> None:
+def test_rejected_thinking_levels_step_down_on_the_same_model() -> None:
     def gen(m: str, n: int) -> httpx.Response:
-        return (
-            httpx.Response(400, json={"error": {"message": "bad"}})
-            if n == 1
-            else ok({"summary": m})
-        )
+        if n == 1:
+            return httpx.Response(400, json={"error": {"message": "MINIMAL not supported"}})
+        return ok({"summary": m})
 
     g, calls = client(gen)
     assert g.generate_json("p", SCHEMA) == {"summary": "gemini-3-flash"}
-    assert "thinkingConfig" not in json.loads(calls[1].content)["generationConfig"]
+    levels = [json.loads(c.content)["generationConfig"].get("thinkingConfig") for c in calls]
+    assert levels == [{"thinkingLevel": "minimal"}, {"thinkingLevel": "low"}]
+    assert all("gemini-3-flash:" in str(c.url) for c in calls)
 
 
 class Clock:
@@ -144,26 +144,26 @@ def budgeted(gen: Gen, clock: Clock) -> tuple[HttpGemini, list[httpx.Request]]:
     return HttpGemini("k", transport=httpx.MockTransport(handler), clock=clock), calls
 
 
-def test_the_main_model_gets_55_s_and_the_fallback_what_is_left_of_80() -> None:
+def test_the_main_model_gets_90_s_and_the_fallback_what_is_left_of_140() -> None:
     clock = Clock()
 
     def gen(m: str, n: int) -> httpx.Response:
         if n == 1:
-            clock.now += 55
+            clock.now += 90
             raise httpx.ReadTimeout("slow")
         return ok({"summary": m})
 
     g, calls = budgeted(gen, clock)
     assert g.generate_json("p", SCHEMA) == {"summary": "gemini-3-flash-lite"}
-    assert calls[0].extensions["timeout"]["read"] == 55
-    assert calls[1].extensions["timeout"]["read"] == 25
+    assert calls[0].extensions["timeout"]["read"] == 90
+    assert calls[1].extensions["timeout"]["read"] == 50
 
 
 def test_no_attempt_starts_without_time_left() -> None:
     clock = Clock()
 
     def gen(m: str, n: int) -> httpx.Response:
-        clock.now += 78
+        clock.now += 138
         raise httpx.ReadTimeout("slow")
 
     g, calls = budgeted(gen, clock)
