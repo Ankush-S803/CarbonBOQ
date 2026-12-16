@@ -193,8 +193,17 @@ def export_rows(session: Session, project: Project) -> tuple[list[list[Any]], li
     return lines, summary
 
 
+_FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _safe(row: list[Any]) -> list[Any]:
+    """Text from an uploaded BOQ must not run as a spreadsheet formula (CSV injection)."""
+    return [f"'{v}" if isinstance(v, str) and v.startswith(_FORMULA_START) else v for v in row]
+
+
 def export_csv(session: Session, project: Project) -> bytes:
     lines, summary = export_rows(session, project)
+    lines = [_safe(r) for r in lines]
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(LINE_HEADER)
@@ -208,6 +217,7 @@ def export_csv(session: Session, project: Project) -> bytes:
 
 def export_xlsx(session: Session, project: Project) -> bytes:
     lines, summary = export_rows(session, project)
+    lines = [_safe(r) for r in lines]
     wb = Workbook()
     ws = wb.active
     assert ws is not None
