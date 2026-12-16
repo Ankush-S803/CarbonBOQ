@@ -72,6 +72,7 @@ class HttpGemini:
         self._key = api_key
         self._wanted = model
         self._chosen: tuple[str, str | None] | None = None
+        self._quota_spent = False
         self._clock = clock
         self._deadline = clock() + BUDGET
         self._http = httpx.Client(
@@ -155,6 +156,8 @@ class HttpGemini:
             raise AIError(f"Gemini did not answer ({type(exc).__name__}).") from exc
         if r.status_code != 200:
             self._log(model, r)
+            if r.status_code == 429 and "quota" in r.text.lower():
+                self._quota_spent = True
         else:
             log.warning("Gemini %s answered in %.0f s", model, self._clock() - started)
         return None if r.status_code in RETRY_ELSEWHERE else r
@@ -170,12 +173,18 @@ class HttpGemini:
             "generationConfig": {"responseMimeType": "application/json",
                                  "responseSchema": schema, "temperature": 0.2},
         }  # fmt: skip
+        self._quota_spent = False
         primary, lite = self._models()
         r = self._attempt(primary, body, MAIN_TIMEOUT)
         if r is None and lite:
             r = self._attempt(lite, body, BUDGET)
             if r is not None:
                 self._chosen = (lite, None)
+        if r is None and self._quota_spent:
+            raise AIError(
+                "Gemini's daily limit for this server's key is used up. "
+                "Try again tomorrow, or use a key with a higher limit."
+            )
         if r is None:
             raise AIError("Gemini is busy right now. Try again in a minute.")
         if r.status_code != 200:
