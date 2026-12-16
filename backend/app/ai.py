@@ -10,6 +10,7 @@ import json
 import logging
 import re
 import time
+from collections.abc import Callable
 from typing import Any, Protocol
 
 import httpx
@@ -33,6 +34,9 @@ class GeminiClient(Protocol):
 # Answers that mean "try this model again later": busy, slow, or not offered to this key.
 RETRY_ELSEWHERE = {404, 429, 500, 502, 503, 504}
 DEFAULT_MODEL = "gemini-2.5-flash"
+BUDGET = 80.0  # seconds for all Gemini calls of one API request
+MAIN_TIMEOUT = 55.0
+MIN_ATTEMPT = 5.0
 log = logging.getLogger("carbonboq.ai")
 
 # Model names this key can call, cached per process for an hour: (fetched at, names).
@@ -51,22 +55,27 @@ class HttpGemini:
 
     The model is the one configured (GEMINI_MODEL) if this key offers it, otherwise the
     newest stable flash model the key offers. A busy, slow or missing model gets one more
-    try on the newest flash-lite model, so a request takes at most two timeouts, inside
-    the frontend proxy's deadline.
+    try on the newest flash-lite model.
+
+    One client serves one API request, and all its calls share a time budget (BUDGET s)
+    that ends before the frontend proxy's 90 s deadline: the main model may take up to
+    MAIN_TIMEOUT s, the fallback and any rewrite get what is left.
     """
 
     def __init__(
         self,
         api_key: str,
         model: str = "",
-        timeout: float = 30.0,
         transport: httpx.BaseTransport | None = None,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._key = api_key
         self._wanted = model
         self._chosen: tuple[str, str | None] | None = None
+        self._clock = clock
+        self._deadline = clock() + BUDGET
         self._http = httpx.Client(
-            timeout=timeout, transport=transport, headers={"x-goog-api-key": api_key}
+            timeout=10.0, transport=transport, headers={"x-goog-api-key": api_key}
         )
 
     def _names(self) -> list[str]:
@@ -111,21 +120,32 @@ class HttpGemini:
             return {"thinkingBudget": 0}
         return None  # 2.x pro models cannot switch thinking off
 
-    def _post(self, model: str, body: dict[str, Any], thinking: bool) -> httpx.Response:
+    def _post(
+        self, model: str, body: dict[str, Any], thinking: bool, timeout: float
+    ) -> httpx.Response:
         config = dict(body["generationConfig"])
         setting = self._thinking(model) if thinking else None
         if setting:
             config["thinkingConfig"] = setting
         payload = {**body, "generationConfig": config}
-        return self._http.post(f"{API}/models/{model}:generateContent", json=payload)
+        return self._http.post(
+            f"{API}/models/{model}:generateContent", json=payload, timeout=timeout
+        )
 
-    def _attempt(self, model: str, body: dict[str, Any]) -> httpx.Response | None:
+    def _attempt(self, model: str, body: dict[str, Any], cap: float) -> httpx.Response | None:
         """The response, or None when this model is busy, too slow or not offered."""
+        timeout = min(cap, self._deadline - self._clock())
+        if timeout < MIN_ATTEMPT:
+            log.warning("Gemini %s not tried: the request's time budget is spent", model)
+            return None
         try:
-            r = self._post(model, body, thinking=True)
+            r = self._post(model, body, thinking=True, timeout=timeout)
             if r.status_code == 400 and self._thinking(model):
                 self._log(model, r)
-                r = self._post(model, body, thinking=False)
+                left = self._deadline - self._clock()
+                if left < MIN_ATTEMPT:
+                    return None
+                r = self._post(model, body, thinking=False, timeout=min(cap, left))
         except httpx.TimeoutException:
             log.warning("Gemini %s timed out", model)
             return None
@@ -147,9 +167,9 @@ class HttpGemini:
                                  "responseSchema": schema, "temperature": 0.2},
         }  # fmt: skip
         primary, lite = self._models()
-        r = self._attempt(primary, body)
+        r = self._attempt(primary, body, MAIN_TIMEOUT)
         if r is None and lite:
-            r = self._attempt(lite, body)
+            r = self._attempt(lite, body, BUDGET)
             if r is not None:
                 self._chosen = (lite, None)
         if r is None:

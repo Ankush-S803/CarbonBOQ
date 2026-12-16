@@ -114,3 +114,57 @@ def test_a_rejected_thinking_setting_is_dropped_and_retried_on_the_same_model() 
     g, calls = client(gen)
     assert g.generate_json("p", SCHEMA) == {"summary": "gemini-3-flash"}
     assert "thinkingConfig" not in json.loads(calls[1].content)["generationConfig"]
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def budgeted(gen: Gen, clock: Clock) -> tuple[HttpGemini, list[httpx.Request]]:
+    ai._MODELS.clear()
+    calls: list[httpx.Request] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        if req.url.path.endswith("/models"):
+            return httpx.Response(200, json={"models": [
+                {"name": f"models/{m}", "supportedGenerationMethods": ["generateContent"]}
+                for m in MODELS]})  # fmt: skip
+        calls.append(req)
+        return gen(req.url.path.rsplit("/", 1)[1].split(":")[0], len(calls))
+
+    return HttpGemini("k", transport=httpx.MockTransport(handler), clock=clock), calls
+
+
+def test_the_main_model_gets_55_s_and_the_fallback_what_is_left_of_80() -> None:
+    clock = Clock()
+
+    def gen(m: str, n: int) -> httpx.Response:
+        if n == 1:
+            clock.now += 55
+            raise httpx.ReadTimeout("slow")
+        return ok({"summary": m})
+
+    g, calls = budgeted(gen, clock)
+    assert g.generate_json("p", SCHEMA) == {"summary": "gemini-3-flash-lite"}
+    assert calls[0].extensions["timeout"]["read"] == 55
+    assert calls[1].extensions["timeout"]["read"] == 25
+
+
+def test_no_attempt_starts_without_time_left() -> None:
+    clock = Clock()
+
+    def gen(m: str, n: int) -> httpx.Response:
+        clock.now += 78
+        raise httpx.ReadTimeout("slow")
+
+    g, calls = budgeted(gen, clock)
+    with pytest.raises(AIError, match="busy"):
+        g.generate_json("p", SCHEMA)
+    assert len(calls) == 1
+    with pytest.raises(AIError, match="busy"):  # a second call (a rewrite) has no time either
+        g.generate_json("p", SCHEMA)
+    assert len(calls) == 1
