@@ -101,22 +101,44 @@ class HttpGemini:
     def model(self) -> str:
         return self._models()[0]
 
+    @staticmethod
+    def _thinking(model: str) -> dict[str, Any] | None:
+        """Least thinking each family allows: these are short, structured tasks."""
+        m = re.match(r"gemini-(\d+)", model)
+        if m and int(m.group(1)) >= 3:
+            return {"thinkingLevel": "low"}
+        if "flash" in model:
+            return {"thinkingBudget": 0}
+        return None  # 2.x pro models cannot switch thinking off
+
+    def _post(self, model: str, body: dict[str, Any], thinking: bool) -> httpx.Response:
+        config = dict(body["generationConfig"])
+        setting = self._thinking(model) if thinking else None
+        if setting:
+            config["thinkingConfig"] = setting
+        payload = {**body, "generationConfig": config}
+        return self._http.post(f"{API}/models/{model}:generateContent", json=payload)
+
     def _attempt(self, model: str, body: dict[str, Any]) -> httpx.Response | None:
         """The response, or None when this model is busy, too slow or not offered."""
-        if "flash" in model:  # pro models cannot switch thinking off
-            body["generationConfig"]["thinkingConfig"] = {"thinkingBudget": 0}
-        else:
-            body["generationConfig"].pop("thinkingConfig", None)
         try:
-            r = self._http.post(f"{API}/models/{model}:generateContent", json=body)
+            r = self._post(model, body, thinking=True)
+            if r.status_code == 400 and self._thinking(model):
+                self._log(model, r)
+                r = self._post(model, body, thinking=False)
         except httpx.TimeoutException:
             log.warning("Gemini %s timed out", model)
             return None
         except httpx.HTTPError as exc:
             raise AIError(f"Gemini did not answer ({type(exc).__name__}).") from exc
         if r.status_code != 200:
-            log.warning("Gemini %s answered HTTP %s: %s", model, r.status_code, r.text[:300])
+            self._log(model, r)
         return None if r.status_code in RETRY_ELSEWHERE else r
+
+    @staticmethod
+    def _log(model: str, r: httpx.Response) -> None:
+        log.warning("Gemini %s answered HTTP %s: %s", model, r.status_code,
+                    " ".join(r.text.split())[:400])  # fmt: skip
 
     def generate_json(self, prompt: str, schema: dict[str, Any]) -> Any:
         body: dict[str, Any] = {

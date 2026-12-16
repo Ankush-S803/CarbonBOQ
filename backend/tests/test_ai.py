@@ -46,7 +46,9 @@ def test_picks_the_newest_stable_flash_with_thinking_off_and_key_in_header() -> 
     g, calls = client(lambda m, n: ok({"summary": m}))
     assert g.model == "gemini-3-flash"
     assert g.generate_json("p", SCHEMA) == {"summary": "gemini-3-flash"}
-    body = json.loads(calls[0].content)
+    old, old_calls = client(lambda m, n: ok({"summary": m}), wanted="gemini-2.5-flash")
+    old.generate_json("p", SCHEMA)
+    body = json.loads(old_calls[0].content)
     assert body["generationConfig"]["thinkingConfig"] == {"thinkingBudget": 0}
     assert calls[0].headers["x-goog-api-key"] == "k"
     assert "k" not in str(calls[0].url.params)
@@ -81,13 +83,34 @@ def test_both_busy_says_gemini_is_busy() -> None:
     assert len(calls) == 2
 
 
-def test_bad_request_is_not_retried() -> None:
+def test_bad_request_is_tried_once_more_without_thinking_then_reported() -> None:
     g, calls = client(lambda m, n: httpx.Response(400, json={"error": {"message": "bad"}}))
     with pytest.raises(AIError, match="HTTP 400"):
         g.generate_json("p", SCHEMA)
-    assert len(calls) == 1
+    assert len(calls) == 2  # once more without the thinking setting, then give up
 
 
 def test_without_a_model_list_it_uses_the_configured_or_default_model() -> None:
     g, _ = client(lambda m, n: ok({"summary": m}), models=None)
     assert g.generate_json("p", SCHEMA) == {"summary": ai.DEFAULT_MODEL}
+
+
+def test_gemini_3_uses_a_low_thinking_level() -> None:
+    g, calls = client(lambda m, n: ok({"summary": m}))
+    g.generate_json("p", SCHEMA)
+    assert json.loads(calls[0].content)["generationConfig"]["thinkingConfig"] == {
+        "thinkingLevel": "low"
+    }
+
+
+def test_a_rejected_thinking_setting_is_dropped_and_retried_on_the_same_model() -> None:
+    def gen(m: str, n: int) -> httpx.Response:
+        return (
+            httpx.Response(400, json={"error": {"message": "bad"}})
+            if n == 1
+            else ok({"summary": m})
+        )
+
+    g, calls = client(gen)
+    assert g.generate_json("p", SCHEMA) == {"summary": "gemini-3-flash"}
+    assert "thinkingConfig" not in json.loads(calls[1].content)["generationConfig"]
