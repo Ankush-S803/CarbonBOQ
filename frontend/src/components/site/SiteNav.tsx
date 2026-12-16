@@ -65,15 +65,18 @@ export function SiteNav() {
             <ThemeToggle />
           </nav>
         </LayoutGroup>
-        <button
-          type="button"
-          className="btn btn-quiet sm:hidden"
-          aria-expanded={open}
-          aria-controls="mobile-menu"
-          onClick={() => setOpenOn(open ? null : path)}
-        >
-          {open ? "Close" : "Menu"}
-        </button>
+        <div className="flex items-center gap-1 sm:hidden">
+          <ThemeToggle />
+          <button
+            type="button"
+            className="btn btn-quiet"
+            aria-expanded={open}
+            aria-controls="mobile-menu"
+            onClick={() => setOpenOn(open ? null : path)}
+          >
+            {open ? "Close" : "Menu"}
+          </button>
+        </div>
       </div>
       {open && (
         <nav
@@ -82,15 +85,12 @@ export function SiteNav() {
           className="border-t border-rule px-4 pb-4 sm:hidden"
         >
           <ul className="space-y-1 pt-2 text-base">{items}</ul>
-          <div className="mt-3 flex items-center justify-between">
-            <a
-              href="https://github.com/Ankush-S803/CarbonBOQ"
-              className="text-ink-2"
-            >
-              Source on GitHub
-            </a>
-            <ThemeToggle />
-          </div>
+          <a
+            href="https://github.com/Ankush-S803/CarbonBOQ"
+            className="mt-3 inline-block py-1.5 text-ink-2"
+          >
+            Source on GitHub
+          </a>
         </nav>
       )}
     </header>

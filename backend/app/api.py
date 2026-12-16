@@ -7,6 +7,8 @@ from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.ai import AIError, GeminiClient, get_client
+from app.assist import MatchLine, explain_results, suggest_matches, summary_facts
 from app.config import get_settings
 from app.db import get_session
 from app.elements import ELEMENTS
@@ -25,9 +27,12 @@ from app.scenarios import (
     scenario_breakdown,
 )
 from app.schemas import (
+    AIStatus,
+    AISummary,
     FactorOut,
     LineItemOut,
     LineItemPatch,
+    MatchSuggestionOut,
     MaterialOut,
     ProjectOut,
     ProjectPatch,
@@ -63,6 +68,8 @@ from app.swap_engine import Scenario, SwapEvaluation
 
 router = APIRouter(prefix="/api")
 DB = Annotated[Session, Depends(get_session)]
+AI = Annotated[GeminiClient | None, Depends(get_client)]
+AI_OFF = "AI assist is off on this server."
 
 
 def _404(exc: NotFound) -> HTTPException:
@@ -383,3 +390,52 @@ def delete_project(project_id: str, db: DB) -> Response:
     db.delete(project)
     db.commit()
     return Response(status_code=204)
+
+
+@router.get("/ai/status", response_model=AIStatus)
+def ai_status(client: AI) -> AIStatus:
+    model = client.model if client else get_settings().gemini_model
+    return AIStatus(enabled=client is not None, model=model)
+
+
+def _ai(client: GeminiClient | None) -> GeminiClient:
+    if client is None:
+        raise HTTPException(503, AI_OFF)
+    return client
+
+
+@router.post("/projects/{project_id}/ai/suggest", response_model=list[MatchSuggestionOut])
+def ai_suggest(project_id: str, db: DB, client: AI) -> list[MatchSuggestionOut]:
+    try:
+        project = get_project(db, project_id)
+    except NotFound as exc:
+        raise _404(exc) from exc
+    gemini = _ai(client)
+    lines = [
+        MatchLine(
+            i.id, i.row_ref, i.description, i.unit, i.material_code, i.confidence, i.user_edited
+        )  # fmt: skip
+        for i in project.items
+    ]
+    try:
+        found = suggest_matches(gemini, lines, load_reference(db).materials)
+    except AIError as exc:
+        raise HTTPException(502, str(exc)) from exc
+    return [MatchSuggestionOut(**vars(s)) for s in found]
+
+
+@router.post("/projects/{project_id}/ai/summary", response_model=AISummary)
+def ai_summary(project_id: str, db: DB, client: AI) -> AISummary:
+    try:
+        project = get_project(db, project_id)
+    except NotFound as exc:
+        raise _404(exc) from exc
+    gemini = _ai(client)
+    facts = summary_facts(
+        project.name, compute_results(db, project), scenario_breakdown(db, project)
+    )
+    try:
+        text = explain_results(gemini, facts)
+    except AIError as exc:
+        raise HTTPException(502, str(exc)) from exc
+    return AISummary(text=text, model=gemini.model, facts_checked=len(facts.values()))

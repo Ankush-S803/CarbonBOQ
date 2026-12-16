@@ -6,7 +6,7 @@
  * Tokens. Paper and ink, the three EN 15978 stage colours (A1–A3 terracotta, A4 steel,
  * A5 ochre), and one "saved" green that is used only for reductions.
  * Light is the default; [data-theme="dark"] is the "night drafting table".
- * "system" sets no attribute and follows prefers-color-scheme (block below).
+ * Before the first choice no attribute is set and the device setting applies (block below).
  */
 :root {
   color-scheme: light;
@@ -381,4 +381,31 @@ table.ledger tbody tr:hover {
 }
 .page-enter {
   animation: page-enter 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Landing: the building drawing's selectable parts. */
+.building .tint > * {
+  fill: var(--accent);
+  fill-opacity: 0;
+  stroke: none;
+  transition: fill-opacity 150ms var(--ease);
+}
+.building .part:hover .tint > * {
+  fill-opacity: 0.16;
+}
+.building .part.is-active .tint > * {
+  fill-opacity: 0.26;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.building .part:focus-visible .tint > * {
+  fill-opacity: 0.16;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 3;
+}
+@media (prefers-reduced-motion: reduce) {
+  .building .tint > * {
+    transition: none;
+  }
 }

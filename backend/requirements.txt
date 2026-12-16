@@ -12,3 +12,4 @@ pdfplumber==0.11.11
 scikit-learn==1.10.0
 RapidFuzz==3.14.7
 reportlab==5.1.3
+httpx==0.29.0

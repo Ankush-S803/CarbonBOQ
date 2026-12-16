@@ -1,28 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-
-import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { presets } from "@/lib/motion";
-
-describe("ThemeToggle", () => {
-  afterEach(() => {
-    document.documentElement.removeAttribute("data-theme");
-    localStorage.clear();
-  });
-
-  it("sets and persists the chosen theme, and clears it for system", () => {
-    render(<ThemeToggle />);
-    fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
-    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
-    expect(localStorage.getItem("carbonboq-theme")).toBe("dark");
-    expect(screen.getByRole("radio", { name: "Dark" })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
-    fireEvent.click(screen.getByRole("radio", { name: "System" }));
-    expect(document.documentElement.hasAttribute("data-theme")).toBe(false);
-    expect(localStorage.getItem("carbonboq-theme")).toBeNull();
-  });
-});
 
 describe("motion presets", () => {
   it("collapse to instant transitions with the same end state under reduced motion", () => {

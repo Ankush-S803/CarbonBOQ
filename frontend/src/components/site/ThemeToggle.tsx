@@ -2,45 +2,48 @@
 
 import { useSyncExternalStore } from "react";
 
-export type ThemeChoice = "light" | "dark" | "system";
+export type Theme = "light" | "dark";
 const KEY = "carbonboq-theme";
-const CHOICES: { key: ThemeChoice; label: string }[] = [
-  { key: "light", label: "Light" },
-  { key: "dark", label: "Dark" },
-  { key: "system", label: "System" },
-];
 
-export function readTheme(): ThemeChoice {
+function systemTheme(): Theme {
+  try {
+    return window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+  } catch {
+    return "light";
+  }
+}
+
+/** The stored choice, or the device's setting on a first visit. */
+export function readTheme(): Theme {
   try {
     const v = localStorage.getItem(KEY);
     if (v === "light" || v === "dark") return v;
   } catch {
     /* storage blocked */
   }
-  return "system";
+  return systemTheme();
 }
 
-export function applyTheme(choice: ThemeChoice) {
-  const root = document.documentElement;
-  if (choice === "system") root.removeAttribute("data-theme");
-  else root.setAttribute("data-theme", choice);
+export function applyTheme(theme: Theme) {
+  document.documentElement.setAttribute("data-theme", theme);
   try {
-    if (choice === "system") localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, choice);
+    localStorage.setItem(KEY, theme);
   } catch {
     /* storage blocked: the choice lasts for this page only */
   }
-  current = choice;
+  current = theme;
   listeners.forEach((l) => l());
 }
 
-let current: ThemeChoice | null = null;
+let current: Theme | null = null;
 const listeners = new Set<() => void>();
 function subscribe(l: () => void) {
   listeners.add(l);
   return () => listeners.delete(l);
 }
-function snapshot(): ThemeChoice {
+function snapshot(): Theme {
   if (current === null) current = readTheme();
   return current;
 }
@@ -48,34 +51,67 @@ function snapshot(): ThemeChoice {
 /** Runs before first paint (inlined in <head>) so the stored theme never flashes. */
 export const THEME_SCRIPT = `try{var t=localStorage.getItem("${KEY}");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}`;
 
+function Sun() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      aria-hidden
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+    >
+      <circle cx="12" cy="12" r="4.2" />
+      {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
+        <line
+          key={a}
+          x1="12"
+          y1="2.6"
+          x2="12"
+          y2="5"
+          transform={`rotate(${a} 12 12)`}
+        />
+      ))}
+    </svg>
+  );
+}
+
+function Moon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      aria-hidden
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinejoin="round"
+    >
+      <path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1Z" />
+    </svg>
+  );
+}
+
+/** One button: shows the sun in dark mode (go light) and the moon in light mode (go dark). */
 export function ThemeToggle() {
-  const choice = useSyncExternalStore(
+  const theme = useSyncExternalStore(
     subscribe,
     snapshot,
-    () => "system" as ThemeChoice,
+    () => "light" as Theme,
   );
+  const next: Theme = theme === "dark" ? "light" : "dark";
   return (
-    <div
-      role="radiogroup"
-      aria-label="Colour theme"
-      className="flex rounded-[3px] border border-rule p-0.5"
+    <button
+      type="button"
+      onClick={() => applyTheme(next)}
+      aria-label={`Switch to ${next} theme`}
+      title={`Switch to ${next} theme`}
+      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-rule text-ink-2 transition-colors hover:border-ink hover:text-ink"
     >
-      {CHOICES.map((c) => (
-        <button
-          key={c.key}
-          type="button"
-          role="radio"
-          aria-checked={choice === c.key}
-          onClick={() => {
-            applyTheme(c.key);
-          }}
-          className={`rounded-[2px] px-2 py-0.5 text-xs ${
-            choice === c.key ? "bg-ink text-paper" : "text-ink-2 hover:text-ink"
-          }`}
-        >
-          {c.label}
-        </button>
-      ))}
-    </div>
+      {theme === "dark" ? <Sun /> : <Moon />}
+    </button>
   );
 }

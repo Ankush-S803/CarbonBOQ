@@ -13,6 +13,8 @@ import {
   type StageView,
 } from "@/components/Processing";
 import { LineResults, ResultsDashboard } from "@/components/ResultsDashboard";
+import { MatchAssist } from "@/components/ai/MatchAssist";
+import { ResultsSummary } from "@/components/ai/ResultsSummary";
 import { type ItemPatch, ReviewTable } from "@/components/ReviewTable";
 import {
   ErrorNote,
@@ -496,7 +498,14 @@ export function Workbench() {
               ))}
 
             {step === "review" && activeProject && (
-              <>
+              <div className="space-y-6">
+                <MatchAssist
+                  projectId={activeProject.id}
+                  items={activeProject.items}
+                  onAccept={(id, code) =>
+                    savePatch(activeProject.id, id, { material_code: code })
+                  }
+                />
                 <ReviewTable
                   key={activeProject.id}
                   items={activeProject.items}
@@ -510,7 +519,7 @@ export function Workbench() {
                   onCalculate={() => go("results")}
                   initialFilter={filterParam}
                 />
-              </>
+              </div>
             )}
 
             {step === "results" && activeProject && result && !loadingLabel && (
@@ -527,6 +536,10 @@ export function Workbench() {
                         built_up_area_m2: m2,
                       })
                     }
+                  />
+                  <ResultsSummary
+                    projectId={activeProject.id}
+                    version={`${resultsFor ?? ""}:${rev}:${result.total_kgco2e}:${scenario?.applied.join(",") ?? ""}`}
                   />
                   <section
                     aria-labelledby="swaps-heading"

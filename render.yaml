@@ -22,6 +22,10 @@ services:
         fromDatabase:
           name: carbonboq-db
           property: connectionString
+      # Optional Google Gemini API key for AI assist. Set the value in the dashboard; it
+      # is never stored in this file. Without it the AI panels say they are off.
+      - key: GEMINI_API_KEY
+        sync: false
 
   - type: web
     name: carbonboq-web

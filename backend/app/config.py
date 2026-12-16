@@ -1,7 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import field_validator
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -18,6 +18,13 @@ class Settings(BaseSettings):
     embedding_model: str = "all-MiniLM-L6-v2"
     max_upload_mb: int = 10
     samples_dir: Path = REPO_DIR / "samples"
+    # Gemini assist: off unless a key is set. Plain GEMINI_* names are accepted too.
+    gemini_api_key: str = Field(
+        "", validation_alias=AliasChoices("CARBONBOQ_GEMINI_API_KEY", "GEMINI_API_KEY")
+    )
+    gemini_model: str = Field(
+        "gemini-2.5-flash", validation_alias=AliasChoices("CARBONBOQ_GEMINI_MODEL", "GEMINI_MODEL")
+    )
 
     @field_validator("database_url")
     @classmethod
