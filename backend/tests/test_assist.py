@@ -105,6 +105,15 @@ def test_summary_with_an_invented_number_is_rejected() -> None:
         explain_results(FakeGemini({"summary": text}), FACTS)
 
 
+def test_rupees_are_given_with_indian_grouping() -> None:
+    from app.assist import rupees
+
+    assert rupees(-94960.0) == "₹-94,960"
+    assert rupees(125000) == "₹1,25,000"
+    assert rupees(-12345678.4) == "₹-1,23,45,678"
+    assert "₹-94,960" in FACTS.as_text() and "94960.0" not in FACTS.as_text()
+
+
 def test_numbers_inside_the_given_names_are_allowed() -> None:
     text = "Switching M25 to 50% GGBS takes the total from 471.3 t to 346.1 t."
     assert explain_results(FakeGemini({"summary": text}), FACTS) == text

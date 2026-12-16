@@ -117,6 +117,21 @@ def suggest_matches(
 # ------------------------------------------------------------------ summary
 
 
+def rupees(x: float) -> str:
+    """Whole rupees with Indian grouping: ₹-94,960, ₹1,25,000."""
+    n = round(abs(x))
+    digits = str(n)
+    head, tail = digits[:-3], digits[-3:]
+    groups: list[str] = []
+    while len(head) > 2:
+        groups.insert(0, head[-2:])
+        head = head[:-2]
+    if head:
+        groups.insert(0, head)
+    body = ",".join([*groups, tail]) if groups else tail
+    return f"₹{'-' if x < 0 and n else ''}{body}"
+
+
 @dataclass
 class SummaryFacts:
     project: str
@@ -157,12 +172,13 @@ class SummaryFacts:
         lines.append(f"Share of total resting on factors still to verify: "
                      f"{self.unverified_share_pct}%")  # fmt: skip
         for title, t, inr in self.swaps:
-            cost = f", supply cost change INR {inr}" if inr is not None else ", cost not priced"
+            cost = f", supply cost change {rupees(inr)}" if inr is not None else ", cost not priced"
             lines.append(f"Applied swap {title}: saves {t} t{cost}")
         if self.scenario_t is not None:
             lines.append(
                 f"With the applied swaps: {self.scenario_t} t, saving {self.saved_t} t "
-                f"({self.saved_pct}%), supply cost change INR {self.cost_delta_inr}"
+                f"({self.saved_pct}%), supply cost change "
+                + (rupees(self.cost_delta_inr) if self.cost_delta_inr is not None else "not priced")
             )
         return "\n".join(lines)
 
