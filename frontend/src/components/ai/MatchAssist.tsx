@@ -5,7 +5,8 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import type { LineItem, MatchSuggestion } from "@/lib/types";
 
-import { Sparkle, useAiStatus } from "./useAiStatus";
+import { Sparkle } from "./Sparkle";
+import { useAiStatus } from "./useAiStatus";
 
 type Row = MatchSuggestion & {
   state: "open" | "saving" | "accepted" | "dismissed";

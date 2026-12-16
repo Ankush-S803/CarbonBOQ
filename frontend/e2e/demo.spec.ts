@@ -112,7 +112,9 @@ test("demo path: sample to 346.1 tCO₂e, CSV, theme", async ({
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   expect(
-    await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor),
+    await page.evaluate(
+      () => getComputedStyle(document.documentElement).backgroundColor,
+    ),
   ).toBe(bg);
   // The figure counts up once it is on screen; the reload may restore a lower scroll.
   await page.getByTestId("total-tonnes").scrollIntoViewIfNeeded();
@@ -120,7 +122,9 @@ test("demo path: sample to 346.1 tCO₂e, CSV, theme", async ({
   await page.getByRole("button", { name: "Switch to light theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   expect(
-    await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor),
+    await page.evaluate(
+      () => getComputedStyle(document.documentElement).backgroundColor,
+    ),
   ).not.toBe(bg);
 
   // Nothing scrolls sideways on the page itself.

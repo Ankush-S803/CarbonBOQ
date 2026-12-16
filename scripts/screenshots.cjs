@@ -12,7 +12,10 @@ const SAMPLES = path.join(__dirname, "../samples");
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, reducedMotion: "reduce" });
   await page.goto(`${BASE}/`);
-  await page.getByTestId("total-tonnes").waitFor();
+  await page.getByRole("switch", { name: "Use GGBS concrete" }).click();
+  await page.getByRole("switch", { name: "Use AAC blocks" }).click();
+  await page.locator("[data-part=walls] .tint rect").first().click();
+  await page.mouse.move(0, 0);
   await page.screenshot({ path: `${OUT}/landing.png` });
 
   await page.goto(`${BASE}/app`);

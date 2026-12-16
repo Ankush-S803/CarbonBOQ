@@ -4,7 +4,8 @@ import { useState } from "react";
 
 import { api } from "@/lib/api";
 
-import { Sparkle, useAiStatus } from "./useAiStatus";
+import { Sparkle } from "./Sparkle";
+import { useAiStatus } from "./useAiStatus";
 
 /**
  * A plain-English summary written by Gemini from this project's results. The server

@@ -22,22 +22,35 @@ function tonnesText(kg: number): string {
   });
 }
 
-test("landing page shows a live sample calculation", async ({ page }) => {
+test("landing page explains the building and opens the calculator", async ({
+  page,
+}) => {
   const errors = watchConsole(page);
   await page.goto("/");
-  const total = page.getByTestId("total-tonnes");
-  await expect(total).toBeVisible();
-  const api = await (await page.request.get("/api/sample-result")).json();
-  await expect(total).toHaveText(tonnesText(api.total_kgco2e));
-  // Before/after strip: the demo pair, straight from the API.
-  const sc = await (await page.request.get("/api/sample-scenario")).json();
-  expect(tonnesText(sc.baseline.total_kgco2e)).toBe("471.3");
-  expect(tonnesText(sc.scenario.scenario_kgco2e)).toBe("346.1");
-  await page.getByTestId("before-after").scrollIntoViewIfNeeded();
-  await expect(page.getByTestId("sample-saved")).toHaveText(
-    `−${tonnesText(sc.scenario.saved_kgco2e)}t`,
-  );
-  await expect(page.getByTestId("sample-cost")).toContainText("−₹94,960");
+  await expect(page.getByRole("link", { name: "Upload a BOQ" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Try the 3-storey sample" }),
+  ).toBeVisible();
+  // No carbon figures on the landing page: the calculator does those.
+  await expect(page.locator("main")).not.toContainText(/tCO₂e|kgCO₂e/);
+
+  const info = page.getByTestId("part-info");
+  const walls = page.getByRole("button", { name: "Brick walls" });
+  await walls.focus();
+  await page.keyboard.press("Enter");
+  await expect(walls).toHaveAttribute("aria-pressed", "true");
+  await expect(info).toContainText("fired clay brick");
+  const aac = page.getByRole("switch", { name: "Use AAC blocks" });
+  await aac.click();
+  await expect(aac).toHaveAttribute("aria-checked", "true");
+  await walls.focus();
+  await expect(info).toContainText("With AAC blocks");
+
+  await page.getByRole("button", { name: /A4 Carrying them to site/ }).click();
+  await expect(page.locator("#stage-detail")).toContainText("freight factor");
+
+  await page.getByRole("link", { name: "Upload a BOQ" }).click();
+  await expect(page).toHaveURL(/\/app$/);
   expect(errors).toEqual([]);
 });
 
