@@ -25,7 +25,7 @@ def _upload(client: TestClient, name: str, mime: str = "text/csv") -> dict[str, 
 
 def test_upload_parses_and_matches(client: TestClient) -> None:
     p = _upload(client, "three_storey_building.xlsx", XLSX)
-    assert p["name"] == "three storey building"
+    assert p["name"] == "Three-storey building"
     assert len(p["items"]) == 32
     assert p["matcher"] == "tfidf"
     footing = next(i for i in p["items"] if i["row_ref"] == "1.3")
@@ -167,3 +167,17 @@ def test_sample_scenario_is_the_demo_pair(client: TestClient) -> None:
     assert len(client.get("/api/samples").json()) == before
     assert client.get("/api/sample-scenario?swaps=NOPE").status_code == 422
     assert client.get("/api/sample-scenario?name=x.xlsx").status_code == 404
+
+
+def test_titles_from_filenames_and_rename(client: TestClient) -> None:
+    from app.services import title_from_filename
+
+    assert title_from_filename("three_storey_building.xlsx") == "Three-storey building"
+    assert title_from_filename("G+2 residence 3 bed.csv") == "G+2 residence 3-bed"
+    assert title_from_filename("messy_boq.xlsx") == "Messy boq"
+    assert title_from_filename("___.csv") == "Untitled BOQ"
+    pid = client.post("/api/samples/messy_boq.xlsx/project").json()["id"]
+    r = client.patch(f"/api/projects/{pid}", json={"name": "  Block C   estimate "})
+    assert r.status_code == 200 and r.json()["name"] == "Block C estimate"
+    assert client.patch(f"/api/projects/{pid}", json={"name": "   "}).status_code == 422
+    assert client.patch("/api/projects/nope", json={"name": "x"}).status_code == 404

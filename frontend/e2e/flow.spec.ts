@@ -111,8 +111,20 @@ test("unreadable file shows an error, not a crash", async ({ page }) => {
     mimeType: "text/plain",
     buffer: Buffer.from("not a boq"),
   });
+  // Caught in the browser before any upload.
   const alert = page.getByRole("alert").filter({ hasText: "That file could not be read" });
-  await expect(alert).toContainText("Unsupported file type");
+  await expect(alert).toContainText("is not a BOQ file this tool reads");
+
+  // A supported type with no BOQ inside is refused by the server, and the page says why.
+  await page.getByTestId("file-input").setInputFiles({
+    name: "empty.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("a,b\nc,d\n"),
+  });
+  await expect(
+    page.getByRole("alert").filter({ hasText: "That file could not be read" }),
+  ).toContainText("Could not find description and quantity columns");
+  await expect(page.getByTestId("file-input")).toBeAttached();
 });
 
 test("methodology lists every factor with its source", async ({ page }) => {

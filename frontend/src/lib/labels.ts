@@ -35,7 +35,10 @@ export const SERIES_2 = STAGE_COLORS.a4;
 
 export type ConfidenceLevel = "high" | "medium" | "low" | "none";
 
-export function confidenceLevel(confidence: number, matched: boolean): ConfidenceLevel {
+export function confidenceLevel(
+  confidence: number,
+  matched: boolean,
+): ConfidenceLevel {
   if (!matched) return "none";
   if (confidence >= 0.8) return "high";
   if (confidence >= 0.6) return "medium";
@@ -45,5 +48,8 @@ export function confidenceLevel(confidence: number, matched: boolean): Confidenc
 export const UNITS = ["m3", "m2", "m", "kg", "t", "nos", "bag", "ls"] as const;
 
 export function unitLabel(unit: string): string {
-  return { m3: "m³", m2: "m²", t: "t", nos: "nos", bag: "bags", ls: "LS" }[unit] ?? unit;
+  return (
+    { m3: "m³", m2: "m²", t: "t", nos: "nos", bag: "bags", ls: "LS" }[unit] ??
+    unit
+  );
 }

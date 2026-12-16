@@ -10,7 +10,10 @@ import { apiBaseUrl } from "@/lib/apiUrl";
 export async function serverFetch<T>(path: string): Promise<T | null> {
   try {
     const base = apiBaseUrl(process.env.CARBONBOQ_API_URL);
-    const res = await fetch(`${base}${path}`, { cache: "no-store", signal: AbortSignal.timeout(8_000) });
+    const res = await fetch(`${base}${path}`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(8_000),
+    });
     if (!res.ok) return null;
     return (await res.json()) as T;
   } catch {

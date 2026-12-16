@@ -59,6 +59,10 @@ class LineItemPatch(BaseModel):
     clear_material: bool = False  # set true to exclude the line (material = none)
 
 
+class ProjectPatch(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+
+
 class SwapRequest(BaseModel):
     swap_code: str
     item_ids: list[int] | None = None  # None: every line the swap applies to

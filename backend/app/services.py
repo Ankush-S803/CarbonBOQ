@@ -1,5 +1,6 @@
 """Glue between the database, parser, matcher and engine."""
 
+import re
 import uuid
 from functools import lru_cache
 from pathlib import Path
@@ -45,13 +46,38 @@ def load_swaps(session: Session) -> dict[str, Swap]:
     }
 
 
+_COMPOUND = re.compile(
+    r"\b(one|two|three|four|five|six|seven|eight|nine|ten|single|multi|double|\d+)"
+    r"[ -](storey|storeyed|story|floor|bed|bedroom|room|bay)\b",
+    re.IGNORECASE,
+)
+
+
+def title_from_filename(filename: str) -> str:
+    """'three_storey_building.xlsx' -> 'Three-storey building'."""
+    stem = re.sub(r"[_\s]+", " ", Path(filename).stem).strip()
+    stem = _COMPOUND.sub(lambda m: f"{m.group(1)}-{m.group(2)}", stem)
+    if not stem:
+        return "Untitled BOQ"
+    return stem[0].upper() + stem[1:]
+
+
+def rename_project(session: Session, project: Project, name: str) -> Project:
+    clean = " ".join(name.split())
+    if not clean:
+        raise ValueError("The project name cannot be empty.")
+    project.name = clean[:200]
+    session.commit()
+    return project
+
+
 def create_project(session: Session, filename: str, data: bytes, name: str = "") -> Project:
     parsed = parse_boq(filename, data)
     ref = load_reference(session)
     matcher = get_matcher(ref.materials)
     project = Project(
         id=str(uuid.uuid4()),
-        name=name.strip() or Path(filename).stem.replace("_", " "),
+        name=name.strip() or title_from_filename(filename),
         filename=filename,
         assumptions=Assumptions().model_dump(),
         parse_warnings=parsed.warnings,

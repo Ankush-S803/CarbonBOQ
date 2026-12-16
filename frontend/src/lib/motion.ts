@@ -5,7 +5,14 @@
  * Every preset comes from `useMotion()`, which reads `useReducedMotion()` and collapses
  * each transition to an instant one that lands on the identical end state.
  */
-import { animate, type TargetAndTransition, type Transition, useInView, useReducedMotion, type Variants } from "motion/react";
+import {
+  animate,
+  type TargetAndTransition,
+  type Transition,
+  useInView,
+  useReducedMotion,
+  type Variants,
+} from "motion/react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 export const EASE = [0.2, 0.8, 0.2, 1] as const;
@@ -22,7 +29,11 @@ export interface MotionPresets {
   /** Bar that grows from its start edge (scaleX 0 → 1). */
   drawBar: Variants;
   /** Route-level enter. */
-  pageEnter: { initial: TargetAndTransition; animate: TargetAndTransition; transition: Transition };
+  pageEnter: {
+    initial: TargetAndTransition;
+    animate: TargetAndTransition;
+    transition: Transition;
+  };
   /** For `layout` / `layoutId` animations. */
   layoutShift: Transition;
   /** Horizontal slide in the direction of travel (+1 forward, −1 back). */
@@ -44,7 +55,10 @@ export function presets(reduced: boolean): MotionPresets {
     },
     drawBar: {
       hidden: reduced ? { scaleX: 1 } : { scaleX: 0 },
-      show: (i: number = 0) => ({ scaleX: 1, transition: t(DUR.slow, i * 0.12) }),
+      show: (i: number = 0) => ({
+        scaleX: 1,
+        transition: t(DUR.slow, i * 0.12),
+      }),
     },
     pageEnter: {
       initial: reduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 },
@@ -53,10 +67,13 @@ export function presets(reduced: boolean): MotionPresets {
     },
     layoutShift: reduced ? INSTANT : { duration: DUR.base, ease: EASE },
     slide: {
-      enter: (dir: number) => (reduced ? { opacity: 1, x: 0 } : { opacity: 0, x: dir * 32 }),
+      enter: (dir: number) =>
+        reduced ? { opacity: 1, x: 0 } : { opacity: 0, x: dir * 32 },
       center: { opacity: 1, x: 0, transition: t(DUR.base) },
       exit: (dir: number) =>
-        reduced ? { opacity: 1, x: 0, transition: INSTANT } : { opacity: 0, x: dir * -32, transition: t(DUR.fast) },
+        reduced
+          ? { opacity: 1, x: 0, transition: INSTANT }
+          : { opacity: 0, x: dir * -32, transition: t(DUR.fast) },
     },
   };
 }
@@ -73,12 +90,19 @@ const noop = () => () => {};
 
 export function useCountUp<T extends HTMLElement = HTMLSpanElement>(
   value: number,
-  { duration = DUR.slow * 2.2, once = true }: { duration?: number; once?: boolean } = {},
+  {
+    duration = DUR.slow * 2.2,
+    once = true,
+  }: { duration?: number; once?: boolean } = {},
 ) {
   const ref = useRef<T>(null);
   // Server render and hydration both start at 0, so the markup always matches; the
   // final value is in the sr-only twin (CountUp) for crawlers and assistive tech.
-  const hydrated = useSyncExternalStore(noop, () => true, () => false);
+  const hydrated = useSyncExternalStore(
+    noop,
+    () => true,
+    () => false,
+  );
   const reduced = (useReducedMotion() ?? false) && hydrated;
   const inView = useInView(ref, { once, amount: 0.4 });
   const [shown, setShown] = useState(0);

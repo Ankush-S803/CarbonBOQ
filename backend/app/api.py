@@ -21,6 +21,7 @@ from app.schemas import (
     LineItemPatch,
     MaterialOut,
     ProjectOut,
+    ProjectPatch,
     ReferenceOut,
     SampleShowcase,
     SwapRequest,
@@ -39,6 +40,7 @@ from app.services import (
     project_report,
     project_scenario,
     project_swaps,
+    rename_project,
     sample_bytes,
     sample_engine_items,
     sample_showcase,
@@ -173,6 +175,17 @@ def read_project(project_id: str, db: DB) -> ProjectOut:
         raise _404(exc) from exc
 
 
+@router.patch("/projects/{project_id}", response_model=ProjectOut)
+def patch_project(project_id: str, body: ProjectPatch, db: DB) -> ProjectOut:
+    try:
+        project = rename_project(db, get_project(db, project_id), body.name)
+    except NotFound as exc:
+        raise _404(exc) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return project_out(project, load_reference(db))
+
+
 @router.patch("/projects/{project_id}/items/{item_id}", response_model=LineItemOut)
 def patch_item(project_id: str, item_id: int, patch: LineItemPatch, db: DB) -> LineItemOut:
     ref = load_reference(db)
@@ -260,7 +273,7 @@ def report(project_id: str, db: DB, scheme: str = "IGBC") -> Response:
     except NotFound as exc:
         raise _404(exc) from exc
     pdf = project_report(db, project, scheme)
-    safe = "".join(c if c.isalnum() else "_" for c in project.name)[:60] or "project"
+    safe = "".join(c if c.isalnum() else "_" for c in project.name.lower())[:60] or "project"
     return Response(
         pdf,
         media_type="application/pdf",
