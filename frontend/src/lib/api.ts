@@ -1,4 +1,7 @@
 import type {
+  AIStatus,
+  AISummary,
+  MatchSuggestion,
   Assumptions,
   LineItem,
   MaterialOption,
@@ -106,4 +109,11 @@ export const api = {
     request<{ removed: number }>(`/api/projects/${pid}/swaps/${code}`, {
       method: "DELETE",
     }),
+  aiStatus: () => request<AIStatus>("/api/ai/status"),
+  aiSuggest: (pid: string) =>
+    request<MatchSuggestion[]>(`/api/projects/${pid}/ai/suggest`, {
+      method: "POST",
+    }),
+  aiSummary: (pid: string) =>
+    request<AISummary>(`/api/projects/${pid}/ai/summary`, { method: "POST" }),
 };

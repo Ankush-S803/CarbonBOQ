@@ -192,3 +192,23 @@ export interface SavedScenario {
   stale_lines: number;
   scenario: Scenario;
 }
+
+export interface AIStatus {
+  enabled: boolean;
+  provider: string;
+  model: string;
+}
+
+export interface MatchSuggestion {
+  item_id: number;
+  row_ref: string;
+  material_code: string | null;
+  material: string | null;
+  reason: string;
+}
+
+export interface AISummary {
+  text: string;
+  model: string;
+  facts_checked: number;
+}
