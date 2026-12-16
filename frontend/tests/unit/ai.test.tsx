@@ -88,6 +88,43 @@ describe("MatchAssist", () => {
   });
 });
 
+it("says when Gemini agrees with the current match and offers to confirm it", async () => {
+  vi.spyOn(api, "aiStatus").mockResolvedValue(on);
+  vi.spyOn(api, "aiSuggest").mockResolvedValue([
+    {
+      item_id: 8,
+      row_ref: "7a",
+      material_code: "CONC_M20",
+      material: "Ready-mix concrete M20, OPC",
+      reason: "Lintels are usually M20.",
+    },
+  ]);
+  const onAccept = vi.fn().mockResolvedValue(undefined);
+  const current = [
+    {
+      id: 8,
+      row_ref: "7a",
+      description: "R.C.C. in lintels",
+      material: "Ready-mix concrete M20, OPC",
+      material_code: "CONC_M20",
+    },
+  ] as never[];
+  render(<MatchAssist projectId="p1" items={current} onAccept={onAccept} />);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Check my matches" }),
+  );
+  expect(
+    await screen.findByText(/Gemini agrees with this match/),
+  ).toBeInTheDocument();
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: "Confirm Ready-mix concrete M20, OPC for 7a",
+    }),
+  );
+  expect(onAccept).toHaveBeenCalledWith(8, "CONC_M20");
+  expect(await screen.findByText("Confirmed")).toBeInTheDocument();
+});
+
 describe("ResultsSummary", () => {
   it("shows the summary with its label", async () => {
     vi.spyOn(api, "aiStatus").mockResolvedValue(on);

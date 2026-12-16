@@ -22,7 +22,10 @@ export function MatchAssist({
   onAccept,
 }: {
   projectId: string;
-  items: Pick<LineItem, "id" | "row_ref" | "description" | "material">[];
+  items: Pick<
+    LineItem,
+    "id" | "row_ref" | "description" | "material" | "material_code"
+  >[];
   onAccept: (itemId: number, materialCode: string) => Promise<void>;
 }) {
   const status = useAiStatus();
@@ -127,6 +130,9 @@ export function MatchAssist({
         <ul className="mt-4 divide-y divide-rule border-t border-rule">
           {shown.map((row) => {
             const item = byId.get(row.item_id);
+            const agrees =
+              !!row.material_code && row.material_code === item?.material_code;
+            const verb = agrees ? "Confirm" : "Accept";
             return (
               <li
                 key={row.item_id}
@@ -139,23 +145,35 @@ export function MatchAssist({
                     </span>{" "}
                     {item?.description}
                   </p>
-                  <p className="mt-1">
-                    <span className="text-ink-3">
-                      {item?.material ?? "No match"}
-                    </span>
-                    <span aria-hidden className="px-1.5 text-ink-3">
-                      ›
-                    </span>
-                    <span className="font-medium text-ink">
-                      {row.material ?? "No catalogue material fits"}
-                    </span>
-                  </p>
+                  {agrees ? (
+                    <p className="mt-1">
+                      <span className="font-medium text-ink">
+                        {row.material}
+                      </span>
+                      <span className="text-ink-3">
+                        {" "}
+                        (Gemini agrees with this match)
+                      </span>
+                    </p>
+                  ) : (
+                    <p className="mt-1">
+                      <span className="text-ink-3">
+                        {item?.material ?? "No match"}
+                      </span>
+                      <span aria-hidden className="px-1.5 text-ink-3">
+                        ›
+                      </span>
+                      <span className="font-medium text-ink">
+                        {row.material ?? "No catalogue material fits"}
+                      </span>
+                    </p>
+                  )}
                   <p className="mt-1 text-ink-2">{row.reason}</p>
                 </div>
                 <div className="flex gap-2">
                   {row.state === "accepted" ? (
                     <span className="text-sm font-medium text-ok">
-                      Accepted
+                      {agrees ? "Confirmed" : "Accepted"}
                     </span>
                   ) : (
                     <>
@@ -164,10 +182,10 @@ export function MatchAssist({
                           type="button"
                           className="btn btn-primary"
                           disabled={row.state === "saving"}
-                          aria-label={`Accept ${row.material} for ${row.row_ref}`}
+                          aria-label={`${verb} ${row.material} for ${row.row_ref}`}
                           onClick={() => accept(row)}
                         >
-                          {row.state === "saving" ? "Saving…" : "Accept"}
+                          {row.state === "saving" ? "Saving…" : verb}
                         </button>
                       )}
                       <button
