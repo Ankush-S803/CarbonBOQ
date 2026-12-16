@@ -95,8 +95,13 @@ def test_without_a_model_list_it_uses_the_configured_or_default_model() -> None:
     assert g.generate_json("p", SCHEMA) == {"summary": ai.DEFAULT_MODEL}
 
 
-def test_gemini_3_uses_a_low_thinking_level() -> None:
+def test_gemini_3_flash_thinks_minimally_and_pro_thinks_low() -> None:
     g, calls = client(lambda m, n: ok({"summary": m}))
+    g.generate_json("p", SCHEMA)
+    assert json.loads(calls[0].content)["generationConfig"]["thinkingConfig"] == {
+        "thinkingLevel": "minimal"
+    }
+    g, calls = client(lambda m, n: ok({"summary": m}), wanted="gemini-3-pro")
     g.generate_json("p", SCHEMA)
     assert json.loads(calls[0].content)["generationConfig"]["thinkingConfig"] == {
         "thinkingLevel": "low"
