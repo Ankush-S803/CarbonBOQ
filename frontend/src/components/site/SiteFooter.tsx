@@ -22,28 +22,40 @@ export function SiteFooter() {
         </div>
         <nav aria-label="Footer">
           <p className="label">Pages</p>
-          <ul className="mt-2 space-y-1">
+          <ul className="mt-1">
             <li>
-              <Link href="/">Overview</Link>
+              <Link href="/" className="inline-block py-1.5">
+                Overview
+              </Link>
             </li>
             <li>
-              <Link href="/app">Calculator</Link>
+              <Link href="/app" className="inline-block py-1.5">
+                Calculator
+              </Link>
             </li>
             <li>
-              <Link href="/methodology">Methodology and factors</Link>
+              <Link href="/methodology" className="inline-block py-1.5">
+                Methodology and factors
+              </Link>
             </li>
           </ul>
         </nav>
         <div>
           <p className="label">Code and data</p>
-          <ul className="mt-2 space-y-1">
+          <ul className="mt-1">
             <li>
-              <a href="https://github.com/Ankush-S803/CarbonBOQ">
+              <a
+                href="https://github.com/Ankush-S803/CarbonBOQ"
+                className="inline-block py-1.5"
+              >
                 Source on GitHub
               </a>
             </li>
             <li>
-              <a href="https://github.com/Ankush-S803/CarbonBOQ/blob/main/docs/DATA_TODO.md">
+              <a
+                href="https://github.com/Ankush-S803/CarbonBOQ/blob/main/docs/DATA_TODO.md"
+                className="inline-block py-1.5"
+              >
                 Factors still to verify
               </a>
             </li>

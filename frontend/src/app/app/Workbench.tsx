@@ -14,7 +14,12 @@ import {
 } from "@/components/Processing";
 import { LineResults, ResultsDashboard } from "@/components/ResultsDashboard";
 import { type ItemPatch, ReviewTable } from "@/components/ReviewTable";
-import { ErrorNote, LoadingNote } from "@/components/StateNote";
+import {
+  ErrorNote,
+  LoadingNote,
+  ResultsSkeleton,
+  ReviewSkeleton,
+} from "@/components/StateNote";
 import { SwapPanel } from "@/components/SwapPanel";
 import { UploadPanel } from "@/components/UploadPanel";
 import { ProjectTitle } from "@/components/workbench/ProjectTitle";
@@ -391,7 +396,7 @@ export function Workbench() {
   }
 
   return (
-    <div>
+    <div className="min-h-[80vh]">
       <div className="flex flex-wrap items-baseline justify-between gap-4">
         <div className="min-w-0">
           {activeProject ? (
@@ -444,6 +449,10 @@ export function Workbench() {
           />
         )}
         {loadingLabel && <LoadingNote label={loadingLabel} />}
+        {loadingLabel && !busy && step === "results" && <ResultsSkeleton />}
+        {loadingLabel && !busy && step === "review" && !activeProject && (
+          <ReviewSkeleton />
+        )}
 
         <AnimatePresence mode="wait" initial={false} custom={shown.dir}>
           <motion.div
