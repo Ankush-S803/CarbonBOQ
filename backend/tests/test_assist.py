@@ -105,6 +105,11 @@ def test_summary_with_an_invented_number_is_rejected() -> None:
         explain_results(FakeGemini({"summary": text}), FACTS)
 
 
+def test_numbers_inside_the_given_names_are_allowed() -> None:
+    text = "Switching M25 to 50% GGBS takes the total from 471.3 t to 346.1 t."
+    assert explain_results(FakeGemini({"summary": text}), FACTS) == text
+
+
 def test_summary_with_a_stray_number_is_rewritten_once() -> None:
     good = "The estimate comes to 471.3 tCO2e, with 49% resting on factors to verify."
     fake = FakeGemini([{"summary": "About 43% of it is concrete, 471.3 t in all."},
